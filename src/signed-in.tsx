@@ -343,11 +343,7 @@ function Log({
     () => restored.current?.id ?? crypto.randomUUID().replaceAll("-", ""),
   );
   const [locState, setLocState] = useState(""),
-    [error, setError] = useState(
-      new URLSearchParams(route.search).get("oauth") === "failed"
-        ? "Calendar connection was not completed. Reconnect to continue."
-        : "",
-    ),
+    [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [success, setSuccess] = useState<{
       htmlLink?: string;

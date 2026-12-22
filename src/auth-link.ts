@@ -8,6 +8,7 @@ export function cleanAuthPath(href: string) {
     "lang",
     "continueUrl",
     "oauth",
+    "oauthReason",
     "ticket",
   ])
     url.searchParams.delete(key);

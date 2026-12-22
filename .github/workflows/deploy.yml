@@ -89,6 +89,9 @@ jobs:
           test "$status" = 401
           status="$(curl --silent --show-error --output /tmp/delete-auth --write-out '%{http_code}' -X DELETE "$api_origin/api/account")"
           test "$status" = 401
+          status="$(curl --silent --show-error --output /dev/null --dump-header /tmp/oauth-callback-headers --write-out '%{http_code}' "$api_origin/api/oauth/callback")"
+          test "$status" = 303
+          tr -d '\r' < /tmp/oauth-callback-headers | grep -Fxi "location: $app_origin/settings?oauth=failed&oauthReason=invalid_state"
           tr -d '\r' < /tmp/headers | grep -Fxi "access-control-allow-origin: $app_origin"
           echo "url=$api_origin" >> "$GITHUB_OUTPUT"
           echo "API: $api_origin (health, CORS, and unauthenticated denial verified)" >> "$GITHUB_STEP_SUMMARY"

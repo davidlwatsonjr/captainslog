@@ -6,7 +6,7 @@ import { getFirestore, Timestamp, FieldValue } from "firebase-admin/firestore";
 import { OAuth2Client } from "google-auth-library";
 import { seal, open } from "./crypto.mjs";
 import { shortcutManifest } from "./manifest.mjs";
-import { validIdentity, canComplete, currentCalendarGrant } from "./oauth-flow.mjs";
+import { authorizeCalendar, canComplete, currentCalendarGrant, OAuthFailure, oauthDiagnostic } from "./oauth-flow.mjs";
 import { parseSecrets } from "./secrets.mjs";
 import { deleteAccount, recentSignIn } from "./account-deletion.mjs";
 
@@ -48,6 +48,7 @@ const safePath = (value) => {
   const url = new URL(value, origin);
   for (const field of [
     "oauth",
+    "oauthReason",
     "ticket",
     "oobCode",
     "apiKey",
@@ -95,13 +96,13 @@ app.get("/api/manifest", (req, res) =>
 );
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.get("/api/oauth/callback", async (req, res) => {
-  let target = "/settings";
+  let target = "/settings", stage = "state_read_failed";
   try {
     if (
       typeof req.query.state !== "string" ||
       !/^[A-Za-z0-9_-]{43}$/.test(req.query.state)
     )
-      throw new Error();
+      throw new OAuthFailure("invalid_state");
     const ref = db.collection("oauthStates").doc(req.query.state);
     const pending = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref),
@@ -111,51 +112,44 @@ app.get("/api/oauth/callback", async (req, res) => {
         data.kind !== "start" ||
         data.expiresAt.toMillis() <= Date.now()
       )
-        throw new Error();
+        throw new OAuthFailure("expired_or_used_state");
       tx.delete(ref);
       return data;
     });
     target = safePath(pending.returnTo);
-    if (typeof req.query.code !== "string" || req.query.error)
-      throw new Error();
-    const client = oauth();
-    const { tokens } = await client.getToken({
-      code: req.query.code,
-      codeVerifier: pending.verifier,
-    });
-    if (!tokens.id_token || !tokens.refresh_token) throw new Error();
-    const ticket = await client.verifyIdToken({
-      idToken: tokens.id_token,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
-    const identity = ticket.getPayload();
-    if (!validIdentity(identity, pending, tokens.scope || "", scopes) ||
-        !currentCalendarGrant(tokens.scope, scopes))
-      throw new Error();
+    if (req.query.error) throw new OAuthFailure("consent_denied", req.query.error);
+    if (typeof req.query.code !== "string" || !req.query.code)
+      throw new OAuthFailure("missing_code");
+    stage = "callback_failed";
+    const grant = await authorizeCalendar(oauth(), req.query.code, pending, scopes, process.env.GOOGLE_CLIENT_ID);
+    stage = "ticket_store_failed";
     const ticketId = nonce();
     const stored = await db.runTransaction(async tx => {
       if ((await tx.get(deletion(pending.uid))).exists) return false;
       tx.create(db.collection("oauthStates").doc(ticketId), {
         kind: "completion",
         uid: pending.uid,
-        refreshToken: seal(tokens.refresh_token, pending.uid, key),
-        googleId: identity.sub,
-        scope: tokens.scope,
+        refreshToken: seal(grant.refreshToken, pending.uid, key),
+        googleId: grant.googleId,
+        scope: grant.scope,
         expiresAt: Timestamp.fromMillis(Date.now() + 10 * 60 * 1000),
       });
       return true;
     });
     if (!stored) {
-      await revokeToken(tokens.refresh_token);
-      throw new Error();
+      await revokeToken(grant.refreshToken);
+      throw new OAuthFailure("account_deleting");
     }
     const url = new URL(target, origin);
     url.searchParams.set("oauth", "complete");
     url.searchParams.set("ticket", ticketId);
     res.redirect(303, url.href);
-  } catch {
+  } catch (error) {
+    const diagnostic = oauthDiagnostic(error, "callback", stage);
+    console.warn(JSON.stringify(diagnostic));
     const url = new URL(target, origin);
     url.searchParams.set("oauth", "failed");
+    url.searchParams.set("oauthReason", diagnostic.reason);
     res.redirect(303, url.href);
   }
 });
@@ -229,12 +223,9 @@ app.post("/api/oauth/complete", async (req, res) => {
       tx.delete(ref);
     });
     res.json({ ok: true });
-  } catch {
-    return failure(
-      res,
-      400,
-      "Calendar connection could not be completed. Reconnect and try again.",
-    );
+  } catch (error) {
+    console.warn(JSON.stringify(oauthDiagnostic(error, "completion", "ticket_completion_failed")));
+    return failure(res, 400, "Calendar connection could not be completed. Reconnect and try again.");
   }
 });
 async function revokeToken(token) {

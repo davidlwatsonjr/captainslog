@@ -49,3 +49,7 @@ npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-
 References: [Firebase email link](https://firebase.google.com/docs/auth/web/email-link-auth), [Google popup guidance](https://firebase.google.com/docs/auth/web/redirect-best-practices), [Cloud Run source deployment](https://cloud.google.com/run/docs/deploying-source-code), [Google OAuth code flow](https://developers.google.com/identity/protocols/oauth2/web-server), [OAuth verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
 
 For Google OAuth submission and deletion operations, see [verification guide](docs/OAUTH-VERIFICATION.md).
+
+## OAuth troubleshooting
+
+If consent returns to Settings without connecting Calendar, the page shows a safe reason code (also in `oauthReason` on the URL). Retry with both Calendar permissions selected. If the error persists, report the reason code only; do not share the callback URL, authorization code, tokens, or secret. Cloud Run emits structured `calendar_oauth_failure` records with phase, fixed reason and allowlisted Google error code; no request payload, user identifiers, credentials or provider descriptions. Filter those records in Logs Explorer instead of dumping request logs.

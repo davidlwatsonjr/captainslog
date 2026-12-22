@@ -19,6 +19,7 @@ import {
   isEmailLink,
 } from "./firebase";
 import { cleanAuthPath } from "./auth-link";
+import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
 const SignedIn = lazy(() => import("./signed-in"));
 const message = (e: unknown) =>
@@ -195,6 +196,7 @@ function App() {
         const url = new URL(window.location.href);
         url.searchParams.delete("ticket");
         url.searchParams.set("oauth", "connected");
+        url.searchParams.delete("oauthReason");
         navigate(url.pathname + url.search, { replace: true });
       })
       .catch(() => {
@@ -202,6 +204,7 @@ function App() {
         const url = new URL(window.location.href);
         url.searchParams.delete("ticket");
         url.searchParams.set("oauth", "failed");
+        url.searchParams.set("oauthReason", "ticket_completion_failed");
         navigate(url.pathname + url.search, { replace: true });
       });
     return () => {
@@ -224,6 +227,9 @@ function App() {
   return (
     <>
       <Header user={user} />
+      {user && calendarConnectionError(loc.search) && (
+        <main><p role="alert" className="error">{calendarConnectionError(loc.search)}</p></main>
+      )}
       {loading ? (
         <main>
           <p role="status">Opening your logbook…</p>

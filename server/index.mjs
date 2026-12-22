@@ -8,6 +8,7 @@ import { seal, open } from "./crypto.mjs";
 import { shortcutManifest } from "./manifest.mjs";
 import { authorizeCalendar, canComplete, currentCalendarGrant, OAuthFailure, oauthDiagnostic } from "./oauth-flow.mjs";
 import { parseSecrets } from "./secrets.mjs";
+import { calendarEventBody } from "./calendar-event.mjs";
 import { deleteAccount, recentSignIn } from "./account-deletion.mjs";
 
 const required = [
@@ -374,16 +375,8 @@ app.post("/api/events", async (req, res) => {
     typeof event.end?.dateTime !== "string"
   )
     return failure(res, 400, "Invalid event.");
-  const body = {
-    id: event.id,
-    summary: event.summary,
-    description:
-      typeof event.description === "string" ? event.description : undefined,
-    location: typeof event.location === "string" ? event.location : undefined,
-    start: { dateTime: event.start.dateTime },
-    end: { dateTime: event.end.dateTime },
-    endTimeUnspecified: event.endTimeUnspecified === true,
-  };
+  const body = calendarEventBody(event);
+  if (!body) return failure(res, 400, "Choose a valid date and duration.");
   const path = "calendars/" + encodeURIComponent(calendarId) + "/events";
   let result = await calendarRequest(req, res, path, {
     method: "POST",

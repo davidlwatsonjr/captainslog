@@ -37,7 +37,7 @@ Project `davidlwatsonjr-captainslog`; source `davidlwatsonjr/captainslog` (publi
 
 ## Design
 
-Firestore stores per-account settings and shortcuts; Calendar grants use server-only encrypted credentials. App authentication (Google or email link) and Calendar identity are separate. Calendar auth uses OAuth code flow, PKCE, nonce, single-use state and a second short-lived completion ticket that requires the initiating Firebase UID to prove its identity after redirect. Tokens never reach the browser. A draft is temporarily kept in per-UID tab storage during reconnect. Logs go directly to Calendar, no offline queue/event mirror. A client-generated event ID supports retry safety. Instant logs use endTimeUnspecified and must be tested live.
+Firestore stores per-account settings and shortcuts; Calendar grants use server-only encrypted credentials. App authentication (Google or email link) and Calendar identity are separate. Calendar auth uses OAuth code flow, PKCE, nonce, single-use state and a second short-lived completion ticket that requires the initiating Firebase UID to prove its identity after redirect. Tokens never reach the browser. A draft is temporarily kept in per-UID tab storage during reconnect. Logs go directly to Calendar, no offline queue/event mirror. A client-generated event ID supports retry safety. Instant logs retain the user-selected timestamp and zero-minute UI duration. The server sends a one-minute compatibility end with endTimeUnspecified because equal start/end was rejected in production; verify the resulting Calendar entry live.
 
 Shortcut installs use a per-shortcut manifest generated on the API with absolute frontend URLs and strict cross-origin headers; verify on Android. Browser bookmarks are supported.
 

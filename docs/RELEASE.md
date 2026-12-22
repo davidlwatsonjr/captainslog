@@ -10,7 +10,7 @@
 ## Integration and security
 - [ ] Test authenticated and unauthenticated API; signed-in UID A cannot read/write UID B settings or token records (emulator and live).
 - [ ] Test OAuth state and completion ticket one-time use/expiry, mismatched initiating UID, scope denial, token revoke, refresh/reconnect and session draft preservation.
-- [ ] Verify Calendar API pagination, actual writable calendar names, default fallback, stale calendar, title/time/offset and duration, instant equal start/end acceptance, idempotent retry and success link.
+- [ ] Verify Calendar API pagination, actual writable calendar names, default fallback, stale calendar, title/time/offset and duration, instant logging with one-minute compatibility end and unchanged start timestamp, idempotent retry and success link.
 - [ ] Confirm no secrets, credentials, calendar details or GPS data in app logs and no auth/Calendar responses cached. Review least-privilege scopes for verification, review runtime IAM and retention/deletion.
 - [ ] Test auto GPS disabled, denied, timeout, refreshed and manual typed values; account switching and sign-out.
 - [ ] Test Chrome desktop / Android mobile / installed app and individual bookmark or home-screen shortcut; confirm destination start URL. Confirm keyboard/focus, screen reader labels, contrast, 320px layout, performance, back navigation.

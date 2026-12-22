@@ -5,11 +5,11 @@ Updated 2026-12-22 · target: public v1 · Captain’s Log confirmed.
 ## Current baseline
 - Implemented, locally verified: React/TypeScript/Tailwind build; instant/timed event serialization, shortcut link resolution and UID-bound encryption tests; separate client/server lockfiles; CI workflow.
 - Implemented, not integrated: Google sign-in, account-scoped Firestore settings/shortcuts, log form, GPS, Calendar listing/insertion, authorization-code flow/refresh token storage, reconnection draft restore, install icons and manifest, deployment workflow.
-- Not deployed: public GitHub repo and dedicated Firebase/GCP project created; GitHub Pages/custom domain, Google/email authentication and Firestore configured per owner. Correct deployment/runtime identity variables; verify WIF project number, public Firebase SDK config, OAuth client, secret resources and IAM before first deployment.
+- Not deployed: public GitHub repo and dedicated Firebase/GCP project created; GitHub Pages/custom domain, Google/email authentication and Firestore configured per owner. Deployment/runtime variables corrected and IAM updated per owner; project number 25670161211 and public Firebase SDK config confirmed. First GitHub Actions checks passed, including emulator; deploy preflight stopped before cloud changes. Pending Calendar OAuth client ID, Secret Manager setup, and successful deployment/IAM verification.
 - No Calendar events were written during development.
 
 ## Phase 0 — Project foundation (in progress)
-Owner: correct two service-account values, confirm WIF project number, complete Firebase Web config and Google Calendar OAuth/Secret Manager setup, verify required IAM. Agent: seed public repo, update CI and GitHub Pages/source-deployment workflows, document and verify release.
+Owner: create separate Calendar OAuth web client, register https://captainslog-api-25670161211.us-east1.run.app/api/oauth/callback, provide public client ID, configure both secrets and enable public Cloud Run invocation after the first deploy. Agent: Firebase Web config committed, public repo seeded and CI/Pages/source-deployment workflows configured; verify deploy and IAM, and document release.
 
 ## Phase 1 — End-to-end first log (implemented, unverified)
 An external Google test user signs in, connects Calendar once, selects writable calendar and logs an instant/timed event. Test on desktop and Android, including cross-origin OAuth callback and same-UID completion, token binding, state replay, expiry/revocation, zero-duration API behavior and retry safety. Blocked by Phase 0 + OAuth configuration.

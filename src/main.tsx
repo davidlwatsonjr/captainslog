@@ -267,7 +267,7 @@ function App() {
       ) : (
         <Landing />
       )}
-      <footer><span>Captain’s Log</span>{user && <a href="/privacy/">Privacy</a>}</footer>
+      <footer><span>Captain’s Log</span><a href="https://davidlwatsonjr.com/" rel="noopener noreferrer" referrerPolicy="no-referrer">David Watson</a>{user && <a href="/privacy/">Privacy</a>}</footer>
     </>
   );
 }

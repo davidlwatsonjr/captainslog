@@ -52,7 +52,7 @@ For Google OAuth submission and deletion operations, see [verification guide](do
 
 ## Visual design
 
-The interface uses system fonts, the existing Captain’s Log logo, a responsive navy/teal design, native form controls and locally defined lightweight icons. Light/dark modes follow the device; keyboard focus and reduced-motion preferences are respected. The theme regression test checks WCAG AA text and control-boundary contrast.
+The interface uses system fonts, the existing Captain’s Log logo, a responsive navy/teal design, native form controls and locally defined lightweight icons. Light/dark modes follow the device; keyboard focus and reduced-motion preferences are respected. The theme regression test checks WCAG AA text and control-boundary contrast. The footer links to [David Watson’s portfolio](https://davidlwatsonjr.com/), matching the other apps; the outbound link suppresses the referrer.
 
 ## OAuth troubleshooting
 

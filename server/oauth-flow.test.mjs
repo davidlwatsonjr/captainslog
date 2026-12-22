@@ -46,3 +46,11 @@ test("completion must belong to the initiating UID and must not be expired", () 
     false,
   );
 });
+test("Calendar permission migration requires exactly the current Calendar scopes", async () => {
+  const { currentCalendarGrant } = await import("./oauth-flow.mjs");
+  const scopes = ["https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.events"];
+  assert.equal(currentCalendarGrant("openid " + scopes.join(" "), scopes), true);
+  assert.equal(currentCalendarGrant(undefined, scopes), false);
+  assert.equal(currentCalendarGrant(scopes.join(" ") + " https://www.googleapis.com/auth/calendar.readonly", scopes), false);
+  assert.equal(currentCalendarGrant(scopes[0], scopes), false);
+});

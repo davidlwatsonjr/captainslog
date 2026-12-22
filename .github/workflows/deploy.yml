@@ -87,6 +87,8 @@ jobs:
           jq -e '.ok == true' /tmp/health
           status="$(curl --silent --show-error --output /tmp/auth --dump-header /tmp/headers --write-out '%{http_code}' -H "Origin: $app_origin" "$api_origin/api/calendars")"
           test "$status" = 401
+          status="$(curl --silent --show-error --output /tmp/delete-auth --write-out '%{http_code}' -X DELETE "$api_origin/api/account")"
+          test "$status" = 401
           tr -d '\r' < /tmp/headers | grep -Fxi "access-control-allow-origin: $app_origin"
           echo "url=$api_origin" >> "$GITHUB_OUTPUT"
           echo "API: $api_origin (health, CORS, and unauthenticated denial verified)" >> "$GITHUB_STEP_SUMMARY"
@@ -113,6 +115,7 @@ jobs:
           npm run build
           test -f dist/404.html
           test -f dist/CNAME
+          test -f dist/privacy/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -23,7 +23,7 @@ export const defaultSettings: Settings = {
   autoCaptureLocation: true,
 };
 export const SCOPES = [
-  "https://www.googleapis.com/auth/calendar.readonly",
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events",
 ];
 const pad = (n: number) => String(n).padStart(2, "0");

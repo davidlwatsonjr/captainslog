@@ -6,8 +6,9 @@ import { getFirestore, Timestamp, FieldValue } from "firebase-admin/firestore";
 import { OAuth2Client } from "google-auth-library";
 import { seal, open } from "./crypto.mjs";
 import { shortcutManifest } from "./manifest.mjs";
-import { validIdentity, canComplete } from "./oauth-flow.mjs";
+import { validIdentity, canComplete, currentCalendarGrant } from "./oauth-flow.mjs";
 import { parseSecrets } from "./secrets.mjs";
+import { deleteAccount, recentSignIn } from "./account-deletion.mjs";
 
 const required = [
   "APP_ORIGIN",
@@ -21,7 +22,7 @@ const redirectUri =
   new URL(process.env.API_ORIGIN).origin + "/api/oauth/callback";
 const { googleClientSecret, encryptionKey: key } = parseSecrets(process.env.SECRETS);
 const scopes = [
-  "https://www.googleapis.com/auth/calendar.readonly",
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events",
 ];
 initializeApp();
@@ -35,6 +36,7 @@ const oauth = () =>
     redirectUri,
   );
 const connection = (uid) => db.collection("calendarConnections").doc(uid);
+const deletion = (uid) => db.collection("accountDeletions").doc(uid);
 const nonce = () => randomBytes(32).toString("base64url");
 const safePath = (value) => {
   if (
@@ -127,19 +129,26 @@ app.get("/api/oauth/callback", async (req, res) => {
       audience: process.env.GOOGLE_CLIENT_ID,
     });
     const identity = ticket.getPayload();
-    if (!validIdentity(identity, pending, tokens.scope || "", scopes))
+    if (!validIdentity(identity, pending, tokens.scope || "", scopes) ||
+        !currentCalendarGrant(tokens.scope, scopes))
       throw new Error();
     const ticketId = nonce();
-    await db
-      .collection("oauthStates")
-      .doc(ticketId)
-      .create({
+    const stored = await db.runTransaction(async tx => {
+      if ((await tx.get(deletion(pending.uid))).exists) return false;
+      tx.create(db.collection("oauthStates").doc(ticketId), {
         kind: "completion",
         uid: pending.uid,
         refreshToken: seal(tokens.refresh_token, pending.uid, key),
         googleId: identity.sub,
+        scope: tokens.scope,
         expiresAt: Timestamp.fromMillis(Date.now() + 10 * 60 * 1000),
       });
+      return true;
+    });
+    if (!stored) {
+      await revokeToken(tokens.refresh_token);
+      throw new Error();
+    }
     const url = new URL(target, origin);
     url.searchParams.set("oauth", "complete");
     url.searchParams.set("ticket", ticketId);
@@ -156,7 +165,10 @@ app.use("/api", async (req, res, next) => {
     if (!header?.startsWith("Bearer "))
       return failure(res, 401, "Sign in again.");
     const decoded = await auth.verifyIdToken(header.slice(7));
-    req.user = { uid: decoded.uid, email: decoded.email };
+    req.user = { uid: decoded.uid, email: decoded.email, authTime: decoded.auth_time };
+    if (!(req.method === "DELETE" && req.path === "/account") &&
+        (await deletion(decoded.uid).get()).exists)
+      return failure(res, 410, "Account deletion is in progress. Return to Settings to retry.");
     next();
   } catch {
     return failure(res, 401, "Sign in again.");
@@ -167,10 +179,13 @@ app.post("/api/oauth/start", async (req, res) => {
     verifier = nonce(),
     challenge = createHash("sha256").update(verifier).digest("base64url"),
     n = nonce();
-  await db
-    .collection("oauthStates")
-    .doc(state)
-    .create({
+  // A previous grant with broader permissions must be revoked before reconnecting.
+  const previous = await connection(req.user.uid).get();
+  if (previous.exists && !currentCalendarGrant(previous.data().scope, scopes))
+    await revokeConnection(req.user.uid, previous);
+  const started = await db.runTransaction(async tx => {
+    if ((await tx.get(deletion(req.user.uid))).exists) return false;
+    tx.create(db.collection("oauthStates").doc(state), {
       kind: "start",
       uid: req.user.uid,
       returnTo: safePath(req.body?.returnTo),
@@ -178,9 +193,13 @@ app.post("/api/oauth/start", async (req, res) => {
       nonce: n,
       expiresAt: Timestamp.fromMillis(Date.now() + 10 * 60 * 1000),
     });
+    return true;
+  });
+  if (!started) return failure(res, 410, "Account deletion is in progress.");
   const url = oauth().generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
+    include_granted_scopes: false,
     scope: ["openid", ...scopes],
     state,
     code_challenge: challenge,
@@ -198,11 +217,13 @@ app.post("/api/oauth/complete", async (req, res) => {
     await db.runTransaction(async (tx) => {
       const ref = db.collection("oauthStates").doc(ticketId);
       const pending = (await tx.get(ref)).data();
-      if (!canComplete(pending, req.user.uid))
+      if ((await tx.get(deletion(req.user.uid))).exists ||
+          !canComplete(pending, req.user.uid) || !currentCalendarGrant(pending.scope, scopes))
         throw new Error("Invalid Calendar connection.");
       tx.set(connection(req.user.uid), {
         refreshToken: pending.refreshToken,
         googleId: pending.googleId,
+        scope: pending.scope,
         updatedAt: FieldValue.serverTimestamp(),
       });
       tx.delete(ref);
@@ -216,26 +237,65 @@ app.post("/api/oauth/complete", async (req, res) => {
     );
   }
 });
+async function revokeToken(token) {
+  const result = await fetch("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token }),
+  });
+  if (!result.ok && result.status !== 400)
+    throw new Error("Calendar revocation failed");
+}
+async function revokeConnection(uid, snap) {
+  if (!snap.exists) return;
+  const encrypted = snap.data().refreshToken;
+  await revokeToken(open(encrypted, uid, key));
+  await db.runTransaction(async tx => {
+    const latest = await tx.get(snap.ref);
+    if (latest.exists && latest.data().refreshToken === encrypted)
+      tx.delete(snap.ref);
+  });
+}
 app.delete("/api/connection", async (req, res) => {
-  const ref = connection(req.user.uid),
-    data = (await ref.get()).data();
-  if (data) {
-    const token = open(data.refreshToken, req.user.uid, key);
-    const result = await fetch("https://oauth2.googleapis.com/revoke", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token }),
-    });
-    if (!result.ok && result.status !== 400)
-      return failure(res, 503, "Could not disconnect. Try again.");
-    await ref.delete();
-  }
+  await revokeConnection(req.user.uid, await connection(req.user.uid).get());
+  res.json({ ok: true });
+});
+app.delete("/api/account", async (req, res) => {
+  const uid = req.user.uid;
+  if (!recentSignIn(req.user.authTime))
+    return failure(res, 403, "For your security, sign out and sign in again before deleting your account.");
+  await deleteAccount(uid, {
+    block: async () => { await deletion(uid).set({ startedAt: FieldValue.serverTimestamp() }, { merge: true }); },
+    revoke: async () => {
+      await revokeConnection(uid, await connection(uid).get());
+      const pending = await db.collection("oauthStates").where("uid", "==", uid).get();
+      for (const item of pending.docs) {
+        const data = item.data();
+        if (typeof data.refreshToken === "string") await revokeToken(open(data.refreshToken, uid, key));
+        await item.ref.delete();
+      }
+    },
+    purge: async () => {
+      await db.recursiveDelete(db.collection("users").doc(uid));
+    },
+    removeAuth: async () => {
+      try { await auth.deleteUser(uid); }
+      catch (error) { if (error?.code !== "auth/user-not-found") throw error; }
+    },
+    expireMarker: async () => {
+      await deletion(uid).set({ expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000) });
+    },
+  });
   res.json({ ok: true });
 });
 async function calendarRequest(req, res, path, options = {}) {
   const data = (await connection(req.user.uid).get()).data();
   if (!data) {
     failure(res, 428, "Connect Google Calendar to continue.");
+    return;
+  }
+  if (!currentCalendarGrant(data.scope, scopes)) {
+    failure(res, 428, "Reconnect Google Calendar to use the reduced permissions.");
     return;
   }
   const client = oauth();

@@ -641,6 +641,8 @@ function Log({
   );
 }
 function Preferences({ user, settings }: { user: User; settings: Settings }) {
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false), [deletionError, setDeletionError] = useState("");
   const c = useCalendars(),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
@@ -658,6 +660,20 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
       setError(message(e));
     } finally {
       setSaving(false);
+    }
+  }
+  async function removeAccount() {
+    if (!confirm("Permanently delete your Captain’s Log account, preferences and shortcuts? Existing Google Calendar events will remain.")) return;
+    setDeleting(true);
+    setDeletionError("");
+    try {
+      await api("account", "DELETE");
+      removeSaved(user.uid);
+      await signOut(auth!);
+      navigate("/", { replace: true });
+    } catch (e) {
+      setDeletionError(message(e));
+      setDeleting(false);
     }
   }
   async function disconnect() {
@@ -765,9 +781,17 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
           </p>
         )}
       </section>
-      <Link to="/privacy" className="quiet">
+      <section className="panel">
+        <h2>Account deletion</h2>
+        <p className="muted small">Permanently remove your account, shortcuts, preferences and Calendar authorization. Google Calendar events you already logged stay on your calendar. A recent sign-in is required.</p>
+        <button className="secondary wide" disabled={deleting} onClick={() => void removeAccount()}>
+          {deleting ? "Deleting account…" : "Delete account"}
+        </button>
+        {deletionError && <p className="error" role="alert">{deletionError}</p>}
+      </section>
+      <a href="/privacy/" className="quiet">
         Privacy
-      </Link>
+      </a>
     </main>
   );
 }

@@ -173,62 +173,9 @@ function Landing({ completing = false }: { completing?: boolean }) {
         Your event details go to your selected Google Calendar. Your preferences
         and shortcuts are saved to your account.
       </p>
-      <Link to="/privacy" className="quiet">
+      <a href="/privacy/" className="quiet">
         Privacy
-      </Link>
-    </main>
-  );
-}
-function Privacy() {
-  return (
-    <main>
-      <Link to="/" className="quiet">
-        ‹ Home
-      </Link>
-      <h1>Privacy</h1>
-      <section className="panel">
-        <p>
-          Captain’s Log uses Google or email-link sign-in to identify your
-          account, Firestore to store your logging preferences and shortcut
-          presets, and Google Calendar to list writable calendars and create
-          events you submit. Calendar access is authorized separately; refresh
-          credentials stay encrypted on the server and are used to obtain
-          short-lived access tokens. We do not copy calendar event history into
-          Firestore.
-        </p>
-        <p>
-          GPS is optional. Coordinates are sent to your selected calendar only
-          when you submit an event. You can disable automatic GPS in Settings.
-          Disconnect Calendar or revoke app access in your Google account to
-          stop Calendar access. Signing out ends the app session.
-        </p>
-        <p>
-          We use Google user data only to provide the logging features you
-          request. We do not sell it, use it for advertising, or transfer it
-          for unrelated purposes. Our use and transfer of information received
-          from Google APIs adheres to the Google API Services User Data Policy,
-          including its Limited Use requirements.
-        </p>
-        <p>
-          Firebase and Google Cloud process account information and application
-          data to operate the service. Preferences and shortcuts are retained
-          while your account is active. Disconnecting Calendar removes the
-          stored refresh credential after revocation. Events already written
-          remain in your Google Calendar until you delete them there.
-          Temporary authorization records expire after ten minutes.
-        </p>
-        <p>
-          To request account and stored data deletion, or ask a privacy
-          question, contact{" "}
-          <a href="mailto:support@davidlwatsonjr.com">
-            support@davidlwatsonjr.com
-          </a>.
-          See the{" "}
-          <a href="https://developers.google.com/terms/api-services-user-data-policy">
-            Google API Services User Data Policy
-          </a>.
-        </p>
-      </section>
+      </a>
     </main>
   );
 }
@@ -287,8 +234,6 @@ function App() {
         <main>
           <p role="status">Connecting your calendar…</p>
         </main>
-      ) : loc.pathname === "/privacy" ? (
-        <Privacy />
       ) : user ? (
         <Suspense
           fallback={

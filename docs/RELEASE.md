@@ -2,9 +2,9 @@
 
 ## Infrastructure
 - [ ] Confirm production name, repo, Firebase/GCP project and unique ID, billing budget, US region.
-- [ ] Enable Auth/Firestore/Hosting, Calendar API, Cloud Run, IAM, Secret Manager, Artifact Registry.
+- [ ] Enable Auth/Firestore/Pages, Calendar API, Cloud Run, IAM, Secret Manager, Artifact Registry.
 - [ ] Configure separate OAuth client, authorized redirect URIs, Firebase authorized domain + default Firebase auth handler.
-- [ ] Set production environment variables, WIF main/repo restriction, scoped runtime and deploy IAM, single SECRETS bundle with both required keys and OAuth state TTL.
+- [ ] Set production environment variables, WIF main/repo restriction, scoped runtime and deploy IAM, single SECRETS bundle with both required keys and TTL for OAuth state and deletion markers.
 - [ ] CI, fresh npm ci/build and tests green; dependency/security review; deploy workflow green. Verify health and exact frontend version; define rollback.
 
 ## Integration and security
@@ -14,6 +14,7 @@
 - [ ] Confirm no secrets, credentials, calendar details or GPS data in app logs and no auth/Calendar responses cached. Review least-privilege scopes for verification, review runtime IAM and retention/deletion.
 - [ ] Test auto GPS disabled, denied, timeout, refreshed and manual typed values; account switching and sign-out.
 - [ ] Test Chrome desktop / Android mobile / installed app and individual bookmark or home-screen shortcut; confirm destination start URL. Confirm keyboard/focus, screen reader labels, contrast, 320px layout, performance, back navigation.
+- [ ] Test self-service account deletion on a disposable account: recent sign-in, revocation, recursive preset deletion, Firebase user removal, expired-session write denial, retry after a failed step, and preserved Google Calendar events.
 - [ ] Complete owner-approved privacy policy (contact, data retention/deletion, revocation, Google API data use), public-domain ownership/branding, external OAuth consent/sensitive scope verification as applicable.
 - [ ] Deploy production; test on dedicated calendar, confirm sign-in, log and retry; remove test artifacts. Link live app from portfolio and verify card.
 - [ ] Review Cloud Logging automatic request URLs (OAuth callback carries a short-lived code and state; shortcut manifest URL may include title). Restrict access and configure log exclusion/redaction for those routes; never log bearer tokens or request bodies.

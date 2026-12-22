@@ -18,13 +18,13 @@ An external Google test user signs in, connects Calendar once, selects writable 
 Verify account isolation; preferences, overrides, copying/bookmarking links, deep links, GPS permissions, accessibility and mobile layout. Review manifest behavior for individual Android shortcuts and confirm reliable install experience. Blocked by first successful integration.
 
 ## Phase 3 — Public launch (blocked)
-Approve real privacy policy, data deletion and support process, least-privilege scopes, Google branding/domain and verification as applicable, production smoke tests, DNS/HTTPS, budgets, CI and rollback. Publish only after release checklist. Add portfolio card with live URL after launch and verify it on the personal site.
+Privacy draft statement removed and prior policy deployment verified. Verification preparation: narrow Calendar list scope, self-service account deletion with recent sign-in, server-only deletion marker and TTL, static crawlable privacy page, scope justifications and submission checklist. Owner confirmed Firebase Authentication Admin; TTL enablement commands executed by owner (activation pending confirmation); support mailbox delivery, end-to-end deletion and narrowed consent testing, Branding/logo, domain verification and Google submission remain pending. See docs/OAUTH-VERIFICATION.md. Publish only after release checklist. Add portfolio card with live URL after launch and verify it on the personal site.
 
 ## Phase 4 — Post-launch (deferred)
 Measure launch tap count and cold-load speed; simplify only based on feedback. Offline logging, analytics, history, sharing and integrations are not v1.
 
 ## Local verification
-- Production build; 12 frontend/backend behavioral tests; 1 Firestore emulator rule test covering owner, other user and anonymous access; API health, shortcut manifest and anonymous denial smoke test.
+- Production build; 16 frontend/backend behavioral tests; 1 Firestore emulator rule test covering owner, other user and anonymous access; API health, shortcut manifest and anonymous denial smoke test.
 - Headless Chromium 390px landing page no horizontal overflow; signed-out direct link preserves query parameter. No authenticated browser or physical Android test yet.
 
 - GitHub Pages / Cloud Run transition: email link and Google Calendar identity are separate; tested OAuth completion ownership, cross-origin manifest URLs and deep-link cleanup. See ADR 0002.

@@ -1,0 +1,7 @@
+# ADR 0003: Least-privilege Calendar access and self-service deletion
+
+Accepted 2026-12-22.
+- Use calendar.calendarlist.readonly for writable-calendar selection and calendar.events for user-initiated event insert and individual idempotent retry lookup. Owned-only events would exclude writable shared calendars; no history listing or Calendar settings access. Existing grants lacking the exact current Calendar scope set require reconnect; the old grant is revoked first.
+- Store granted scopes on server-only connection and completion records; refuse broader Calendar grants. Keep identity scopes separate and do not widen credentials.
+- Settings offers permanent account deletion following a sign-in within five minutes. Server sets an owner-specific deletion marker; rules block old-session writes, OAuth transactions block new authorization, and API rejects other private requests. Revoke stored and staged credentials; recursively remove account data, remove Firebase Auth user, then expire marker after 24 hours. Failure before Auth deletion leaves the operation retryable. A failure cleaning up the marker after Auth deletion requires owner cleanup. Already logged Calendar events are unchanged.
+- Enable Firestore TTL for oauthStates.expiresAt and accountDeletions.expiresAt; expired OAuth tickets cannot be used even if physical cleanup is delayed. Runtime Firebase Authentication Admin allows deletion. No direct credentials in clients.

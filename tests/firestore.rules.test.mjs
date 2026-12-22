@@ -54,3 +54,17 @@ test("settings and shortcuts are writeable only by owner; credentials never acce
   await assertFails(getDoc(doc(owner, "calendarConnections/alice")));
   await assertFails(getDoc(doc(owner, "oauthStates/state")));
 });
+
+test("an account deletion marker blocks old session writes and cannot be modified by clients", async () => {
+  const owner = env.authenticatedContext("deleting").firestore();
+  const settings = { defaultCalendarId: null, autoCaptureLocation: true, updatedAt: serverTimestamp() };
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "accountDeletions/deleting"), { startedAt: serverTimestamp() });
+  });
+  await assertFails(setDoc(doc(owner, "users/deleting"), settings));
+  await assertFails(setDoc(doc(owner, "users/deleting/shortcuts/walk"), {
+    title: "Walk", order: 0, createdAt: serverTimestamp(),
+  }));
+  await assertFails(getDoc(doc(owner, "accountDeletions/deleting")));
+  await assertFails(setDoc(doc(owner, "accountDeletions/deleting"), {}));
+});

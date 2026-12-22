@@ -2,9 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function active(uid) { return owner(uid) && !exists(/databases/$(database)/documents/accountDeletions/$(uid)); }
     match /users/{uid} {
       allow read: if owner(uid);
-      allow create, update: if owner(uid) &&
+      allow create, update: if active(uid) &&
         request.resource.data.keys().hasOnly(['defaultCalendarId','autoCaptureLocation','updatedAt']) &&
         (request.resource.data.defaultCalendarId == null || request.resource.data.defaultCalendarId is string) &&
         request.resource.data.autoCaptureLocation is bool &&
@@ -18,9 +19,10 @@ service cloud.firestore {
             (!('calendarId' in d) || d.calendarId == null || d.calendarId is string) &&
             d.order is int && d.createdAt is timestamp;
         }
-        allow read, delete: if owner(uid);
-        allow create: if owner(uid) && valid() && request.resource.data.createdAt == request.time;
-        allow update: if owner(uid) && valid() && request.resource.data.createdAt == resource.data.createdAt;
+        allow read: if owner(uid);
+        allow delete: if active(uid);
+        allow create: if active(uid) && valid() && request.resource.data.createdAt == request.time;
+        allow update: if active(uid) && valid() && request.resource.data.createdAt == resource.data.createdAt;
       }
     }
   }

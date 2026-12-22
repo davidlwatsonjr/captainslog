@@ -203,8 +203,30 @@ function Privacy() {
           stop Calendar access. Signing out ends the app session.
         </p>
         <p>
-          This draft policy requires owner review before release, including
-          contact and retention details.
+          We use Google user data only to provide the logging features you
+          request. We do not sell it, use it for advertising, or transfer it
+          for unrelated purposes. Our use and transfer of information received
+          from Google APIs adheres to the Google API Services User Data Policy,
+          including its Limited Use requirements.
+        </p>
+        <p>
+          Firebase and Google Cloud process account information and application
+          data to operate the service. Preferences and shortcuts are retained
+          while your account is active. Disconnecting Calendar removes the
+          stored refresh credential after revocation. Events already written
+          remain in your Google Calendar until you delete them there.
+          Temporary authorization records expire after ten minutes.
+        </p>
+        <p>
+          To request account and stored data deletion, or ask a privacy
+          question, contact{" "}
+          <a href="mailto:support@davidlwatsonjr.com">
+            support@davidlwatsonjr.com
+          </a>.
+          See the{" "}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy">
+            Google API Services User Data Policy
+          </a>.
         </p>
       </section>
     </main>

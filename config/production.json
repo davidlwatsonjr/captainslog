@@ -4,10 +4,10 @@
   "service": "captainslog-api",
   "appOrigin": "https://captainslog.davidlwatsonjr.com",
   "firebase": {
-    "apiKey": "",
+    "apiKey": "AIzaSyAR4hBqBlCe1lkF_Ls8xhavvxyvGdXkjfQ",
     "authDomain": "davidlwatsonjr-captainslog.firebaseapp.com",
-    "appId": "",
-    "messagingSenderId": ""
+    "appId": "1:25670161211:web:46976fee5ff6b50d875d1e",
+    "messagingSenderId": "25670161211"
   },
   "googleClientId": ""
 }

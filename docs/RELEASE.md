@@ -20,3 +20,5 @@
 - [ ] Review Cloud Logging automatic request URLs (OAuth callback carries a short-lived code and state; shortcut manifest URL may include title). Restrict access and configure log exclusion/redaction for those routes; never log bearer tokens or request bodies.
 
 - [ ] Verify custom-domain GitHub Pages settings, HTTPS, 404 deep-link fallback, exact API CORS, Google popup and email-link completion in same and new browser; validate exact Cloud Run callback URI in OAuth client.
+
+- [ ] Exercise manual and confirmed deep links, title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify Auto-log shortcut copy/install (manual and automatic IDs differ); test cross-origin referral/manual review and no notes/location sent to manifest endpoint.

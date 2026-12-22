@@ -8,10 +8,12 @@ export type Shortcut = {
   defaultDurationMinutes: number;
   calendarId?: string;
   order: number;
+  autoLog?: boolean;
 };
 export type Draft = {
   title: string;
   calendarId: string;
+  calendarNameLookup?: boolean;
   dateTime: string;
   duration: number;
   location: string;
@@ -52,19 +54,35 @@ export function eventPayload(draft: Draft, id: string) {
   return {
     id,
     summary: title,
-    description: draft.notes.trim() || undefined,
-    location: draft.location.trim() || undefined,
+    description: plainText(draft.notes, NOTES_LIMIT).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;") || undefined,
+    location: plainText(draft.location, LOCATION_LIMIT) || undefined,
     start: { dateTime: localISO(start) },
     end: { dateTime: localISO(end) },
     ...(draft.duration === 0 ? { endTimeUnspecified: true } : {}),
   };
+}
+export const LOCATION_LIMIT = 1000;
+export const NOTES_LIMIT = 4000;
+export function plainText(value: string, limit: number) {
+  return value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "").trim().slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
+}
+export function requestsAutoLog(search: string) {
+  const p = new URLSearchParams(search);
+  return p.getAll("confirm").length === 1 && p.get("confirm") === "true" &&
+    p.getAll("entry").length === 1 && !!plainText(p.get("entry") ?? "", 200);
+}
+export function resolveCalendar(value: string, calendars: Calendar[], allowName = true) {
+  if (calendars.some(c => c.id === value)) return value;
+  if (!allowName) return null;
+  const matches = calendars.filter(c => c.name === value);
+  return matches.length === 1 ? matches[0].id : null;
 }
 export function shortcutLink(s: Shortcut) {
   return (
     "/log?entry=" +
     encodeURIComponent(s.title) +
     "&shortcut=" +
-    encodeURIComponent(s.id)
+    encodeURIComponent(s.id) + (s.autoLog === true ? "&confirm=true" : "")
   );
 }
 export function initialDraft(
@@ -73,14 +91,17 @@ export function initialDraft(
   shortcuts: Shortcut[],
 ): Draft {
   const params = new URLSearchParams(search),
-    title = (params.get("entry") ?? "").trim().slice(0, 200);
+    title = plainText(params.get("entry") ?? "", 200);
   const shortcut = shortcuts.find((s) => s.id === params.get("shortcut"));
+  const rawDuration = params.get("duration");
+  const duration = rawDuration !== null && rawDuration.trim() !== "" ? Number(rawDuration) : NaN;
   return {
     title,
-    calendarId: shortcut?.calendarId || settings.defaultCalendarId || "primary",
-    duration: shortcut?.defaultDurationMinutes ?? 0,
+    calendarId: params.has("calendar") ? plainText(params.get("calendar") ?? "", 1024) : shortcut?.calendarId || settings.defaultCalendarId || "primary",
+    calendarNameLookup: params.has("calendar"),
+    duration: Number.isFinite(duration) ? Math.max(0, Math.min(10080, Math.trunc(duration))) : shortcut?.defaultDurationMinutes ?? 0,
     dateTime: localInput(),
-    location: "",
-    notes: "",
+    location: plainText(params.get("location") ?? "", LOCATION_LIMIT),
+    notes: plainText(params.get("notes") ?? "", NOTES_LIMIT),
   };
 }

@@ -5,6 +5,7 @@ import {
   Link,
   useLocation,
   useNavigate,
+  useNavigationType,
 } from "react-router-dom";
 import { signOut, type User } from "firebase/auth";
 import {
@@ -26,11 +27,16 @@ import {
   initialDraft,
   shortcutLink,
   eventPayload,
+  localInput,
+  resolveCalendar,
+  LOCATION_LIMIT,
+  NOTES_LIMIT,
   type Settings,
   type Shortcut,
   type Draft,
   type Calendar,
 } from "./domain";
+import { shouldArmAuto, autoLogDecision } from "./auto-intent";
 const db = app ? getFirestore(app) : null;
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -50,6 +56,7 @@ function usePreferences(uid: string) {
   useEffect(() => {
     const off = onSnapshot(
       doc(db!, "users", uid),
+      { includeMetadataChanges: true },
       (snap) => {
         const data = snap.data();
         setSettings(
@@ -60,17 +67,18 @@ function usePreferences(uid: string) {
               }
             : defaultSettings,
         );
-        setReady((r) => [true, r[1]]);
+        setReady((r) => [r[0] || !snap.metadata.fromCache, r[1]]);
       },
       (e) => setError(message(e)),
     );
     const off2 = onSnapshot(
       query(collection(db!, "users", uid, "shortcuts"), orderBy("order")),
+      { includeMetadataChanges: true },
       (snap) => {
         setShortcuts(
           snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Shortcut),
         );
-        setReady((r) => [r[0], true]);
+        setReady((r) => [r[0], r[1] || !snap.metadata.fromCache]);
       },
       (e) => setError(message(e)),
     );
@@ -159,7 +167,7 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
             <article className="shortcut" key={s.id}>
               <Link to={shortcutLink(s)} className="shortcut-title">
                 <strong>{s.title}</strong>
-                <small>{s.defaultDurationMinutes || 0} min · Tap to log</small>
+                <small>{s.defaultDurationMinutes || 0} min · {s.autoLog ? "Auto-log" : "Tap to log"}</small>
               </Link>
               <div className="actions">
                 <button
@@ -219,6 +227,7 @@ function ShortcutForm({
     [title, setTitle] = useState(editing?.title ?? ""),
     [duration, setDuration] = useState(editing?.defaultDurationMinutes ?? 0),
     [calendarId, setCalendarId] = useState(editing?.calendarId ?? ""),
+    [autoLog, setAutoLog] = useState(editing?.autoLog === true),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false);
   async function save(e: FormEvent) {
@@ -237,6 +246,7 @@ function ShortcutForm({
         title: title.trim(),
         defaultDurationMinutes: duration,
         calendarId: calendarId || null,
+        autoLog,
         order: editing?.order ?? order,
       };
       if (editing)
@@ -293,6 +303,11 @@ function ShortcutForm({
             <CalendarOptions items={c.calendars} />
           </select>
         </label>
+        <label className="toggle">
+          <input type="checkbox" checked={autoLog} onChange={e => setAutoLog(e.target.checked)} />
+          Auto-log without confirmation
+        </label>
+        <p className="muted small">Opening this shortcut records the event immediately. Use auto-log links only in trusted bookmarks.</p>
         {c.error && (
           <p className="muted small">
             Calendar list unavailable. You can save without an override.
@@ -323,124 +338,182 @@ function Log({
   const route = useLocation(),
     navigate = useNavigate(),
     c = useCalendars();
-  const returned = new URLSearchParams(route.search).has("oauth");
-  const restored = useRef<{ draft: Draft; id: string } | null>(null);
-  if (returned && !restored.current) {
-    try {
-      restored.current = JSON.parse(
-        sessionStorage.getItem(draftKey(user.uid)) || "null",
-      );
-    } catch {
-      /* not available */
+  const navigationType = useNavigationType();
+  const params = new URLSearchParams(route.search);
+  const returned = params.has("oauth");
+  type Receipt = { htmlLink?: string; summary: string; calendar: string; dateTime: string };
+  type Resume = { draft: Draft; id: string; auto?: boolean; manifestSearch?: string };
+  type LogState = { uid: string; logKey: string; pending?: Resume; receipt?: Receipt; manifestSearch?: string };
+  const history = route.state as LogState | null;
+  const ownedHistory = history?.uid === user.uid ? history : null;
+  const [restored] = useState<Resume | null>(() => {
+    if (ownedHistory?.pending) return ownedHistory.pending;
+    if (returned) {
+      try { return JSON.parse(sessionStorage.getItem(draftKey(user.uid)) || "null"); }
+      catch { /* storage may be blocked */ }
     }
-  }
-  const [draft, setDraft] = useState<Draft>(
-    () =>
-      restored.current?.draft ??
-      initialDraft(route.search, settings, shortcuts),
-  );
-  const [eventId, setEventId] = useState(
-    () => restored.current?.id ?? crypto.randomUUID().replaceAll("-", ""),
-  );
+    return null;
+  });
+  const [draft, setDraft] = useState<Draft>(() => restored?.draft ?? initialDraft(route.search, settings, shortcuts));
+  const [eventId, setEventId] = useState(() => restored?.id ?? crypto.randomUUID().replaceAll("-", ""));
   const [locState, setLocState] = useState(""),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
-    [success, setSuccess] = useState<{
-      htmlLink?: string;
-      summary: string;
-      calendar: string;
-      dateTime: string;
-    } | null>(null),
+    [success, setSuccess] = useState<Receipt | null>(ownedHistory?.receipt ?? null),
     [connecting, setConnecting] = useState(false);
+  const externalReferrer = document.referrer && new URL(document.referrer).origin !== window.location.origin;
+  const [armed, setArmed] = useState(() => shouldArmAuto({
+    search: route.search, consumed: !!ownedHistory, topLevel: window.top === window.self,
+    trustedSource: !externalReferrer || navigationType === "PUSH" || route.state?.emailContinuation === true,
+    savedAuto: restored?.auto === true,
+  }));
+  const [gpsReady, setGpsReady] = useState(!settings.autoCaptureLocation || params.has("location") || !!restored || !!success);
+  const [visible, setVisible] = useState(document.visibilityState === "visible");
   const titleRef = useRef<HTMLInputElement>(null),
     notesRef = useRef<HTMLTextAreaElement>(null),
     locationGeneration = useRef(0),
     inflight = useRef(false),
-    attempt = useRef(false);
+    attempt = useRef(!!ownedHistory?.pending),
+    autoStarted = useRef(false),
+    mounted = useRef(true);
+  const selectedCalendar = resolveCalendar(draft.calendarId, c.calendars, draft.calendarNameLookup === true);
+  const logKey = ownedHistory?.logKey ?? route.key;
+  const manifestParams = new URLSearchParams();
+  if (params.has("entry") && !["duration", "location", "notes", "calendar"].some(k => params.has(k))) {
+    for (const k of ["entry", "shortcut"]) if (params.has(k)) manifestParams.set(k, params.get(k)!);
+    if (params.getAll("confirm").length === 1 && params.get("confirm") === "true") manifestParams.set("confirm", "true");
+  }
+  const manifestSearch = restored?.manifestSearch ?? ownedHistory?.manifestSearch ??
+    (manifestParams.size ? "?" + manifestParams : undefined);
+  function saveHistory(next: Partial<LogState>) {
+    navigate("/log", { replace: true, state: { uid: user.uid, logKey, manifestSearch, ...next } });
+  }
+  function reviewInstead(nextDraft = draft) {
+    setArmed(false);
+    saveHistory({ pending: { draft: nextDraft, id: eventId, auto: false, manifestSearch } });
+    removeSaved(user.uid);
+  }
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    const next = { ...draft, [key]: value, ...(key === "calendarId" ? {calendarNameLookup: false} : {}) };
+    if (armed) reviewInstead(next);
     if (attempt.current) {
       attempt.current = false;
       setEventId(crypto.randomUUID().replaceAll("-", ""));
     }
-    setDraft((d) => ({ ...d, [key]: value }));
+    setDraft((d) => ({ ...d, [key]: value, ...(key === "calendarId" ? {calendarNameLookup: false} : {}) }));
   };
   function gps() {
     const generation = ++locationGeneration.current;
     if (!navigator.geolocation) {
       setLocState("GPS unavailable");
+      setGpsReady(true);
       return;
     }
     setLocState("Finding location…");
     navigator.geolocation.getCurrentPosition(
       (p) => {
         if (generation !== locationGeneration.current) return;
-        update(
-          "location",
-          p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5),
-        );
+        setDraft(d => ({ ...d, location: p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5) }));
+        setGpsReady(true);
         setLocState("Location captured");
       },
       () => {
-        if (generation === locationGeneration.current)
+        if (generation === locationGeneration.current) {
           setLocState("Location unavailable — enter manually if desired");
+          setGpsReady(true);
+        }
       },
       { timeout: 8000, maximumAge: 30000 },
     );
   }
   useEffect(() => {
-    if (returned) removeSaved(user.uid);
-    (draft.title ? notesRef : titleRef).current?.focus();
-    if (settings.autoCaptureLocation && !restored.current) gps();
+    mounted.current = true;
+    if (success) return () => { mounted.current = false; };
+    if (!armed) (draft.title ? notesRef : titleRef).current?.focus();
+    if (settings.autoCaptureLocation && !restored && !params.has("location")) gps();
+    // Auto-logging may use a quick GPS fix, but never wait indefinitely.
+    const timer = window.setTimeout(() => setGpsReady(true), 1500);
+    const onVisibility = () => setVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      mounted.current = false;
       locationGeneration.current++;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
   async function reconnect() {
     setConnecting(true);
     setError("");
     try {
-      sessionStorage.setItem(
-        draftKey(user.uid),
-        JSON.stringify({ draft, id: eventId }),
-      );
-      await connect(route.pathname + route.search);
+      sessionStorage.setItem(draftKey(user.uid), JSON.stringify({
+        draft, id: eventId, auto: armed && !autoStarted.current && (!params.has("shortcut") || shortcuts.some(s => s.id === params.get("shortcut"))), manifestSearch,
+      }));
+      // Consume the original link before leaving; Back must not auto-log it.
+      saveHistory({ pending: { draft, id: eventId, auto: false, manifestSearch } });
+      setArmed(false);
+      // Do not send free-form query contents through OAuth state or callback URLs.
+      await connect("/log");
     } catch (e) {
       setError(message(e));
       setConnecting(false);
     }
   }
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (inflight.current) return;
+  async function submit(automatic = false) {
+    if (inflight.current || !selectedCalendar || c.busy || c.error || success) return;
     inflight.current = true;
+    setArmed(false);
     setSaving(true);
     setError("");
     locationGeneration.current++;
     setLocState("");
     attempt.current = true;
+    const current = { ...draft, calendarId: selectedCalendar, calendarNameLookup: false, ...(automatic ? {dateTime: localInput()} : {}) };
+    setDraft(current);
+    // Replace this history entry before the write; a reload can recover the
+    // exact draft and event ID, but must never automatically send it again.
     try {
-      const event = eventPayload(draft, eventId),
+      saveHistory({ pending: { draft: current, id: eventId, auto: false, manifestSearch } });
+      const event = eventPayload(current, eventId),
         result = await api<{ htmlLink?: string; summary: string }>(
-          "events",
-          "POST",
-          { calendarId: draft.calendarId, event },
+          "events", "POST", { calendarId: current.calendarId, event },
         );
       removeSaved(user.uid);
-      setSuccess({
+      if (!mounted.current) return;
+      const receipt = {
         ...result,
-        calendar:
-          c.calendars.find((x) => x.id === draft.calendarId)?.name ||
-          draft.calendarId,
-        dateTime: draft.dateTime,
-      });
+        calendar: c.calendars.find(x => x.id === current.calendarId)?.name || current.calendarId,
+        dateTime: current.dateTime,
+      };
+      setSuccess(receipt);
+      saveHistory({ receipt });
     } catch (e) {
-      setError(message(e));
-      if (e instanceof ApiError && e.status === 428) c.load();
+      if (mounted.current) {
+        setError(message(e));
+        if (e instanceof ApiError && e.status === 428) c.load();
+      }
     } finally {
-      setSaving(false);
+      if (mounted.current) setSaving(false);
       inflight.current = false;
     }
   }
+  useEffect(() => {
+    const decision = autoLogDecision({
+      armed, started: autoStarted.current, success: !!success, busy: c.busy, visible,
+      error: !!c.error, needsConnect: c.needsConnect, selectedCalendar: !!selectedCalendar,
+      validShortcut: !params.has("shortcut") || shortcuts.some(s => s.id === params.get("shortcut")),
+      gpsReady,
+    });
+    if (decision === "wait") return;
+    if (decision === "submit") {
+      autoStarted.current = true;
+      void submit(true);
+      return;
+    }
+    reviewInstead();
+    if (decision === "calendar") setError("Choose a writable calendar before logging.");
+    if (decision === "shortcut") setError("This shortcut is unavailable. Review the entry before logging.");
+  }, [armed, c.busy, c.error, c.needsConnect, selectedCalendar, gpsReady, visible, success]);
   if (success)
     return (
       <main>
@@ -468,13 +541,8 @@ function Log({
           <button
             className="primary wide"
             onClick={() => {
-              navigate("/log", { replace: true });
-              setDraft(initialDraft("", settings, shortcuts));
-              setSuccess(null);
-              setEventId(crypto.randomUUID().replaceAll("-", ""));
-              attempt.current = false;
-              setTimeout(() => titleRef.current?.focus(), 0);
-              if (settings.autoCaptureLocation) gps();
+              removeSaved(user.uid);
+              navigate("/log", { replace: true, state: null });
             }}
           >
             Log another
@@ -491,7 +559,9 @@ function Log({
         ‹ Home
       </Link>
       <h1>Log event</h1>
-      <form className="panel" onSubmit={submit}>
+      {armed && <p role="status" className="notice">Preparing to log automatically. <button type="button" className="quiet" onClick={() => reviewInstead()}>Review instead</button></p>}
+      <form className="panel" onSubmit={e => { e.preventDefault(); void submit(); }}>
+        <fieldset disabled={saving} className="log-fields">
         <label>
           Log entry
           <input
@@ -506,17 +576,11 @@ function Log({
         <label>
           Calendar
           <select
-            value={draft.calendarId}
+            value={selectedCalendar ?? ""}
             onChange={(e) => update("calendarId", e.target.value)}
             disabled={c.busy || !!c.error}
           >
-            {!c.calendars.some((x) => x.id === draft.calendarId) && (
-              <option value={draft.calendarId}>
-                {draft.calendarId === "primary"
-                  ? "Primary calendar"
-                  : "Saved calendar (unavailable)"}
-              </option>
-            )}
+            {!selectedCalendar && <option value="">Choose a writable calendar</option>}
             <CalendarOptions items={c.calendars} />
           </select>
         </label>
@@ -577,6 +641,7 @@ function Log({
           Location <span className="optional">optional</span>
           <input
             value={draft.location}
+            maxLength={LOCATION_LIMIT}
             placeholder="Coordinates or place"
             onChange={(e) => {
               locationGeneration.current++;
@@ -586,7 +651,7 @@ function Log({
           />
         </label>
         <div className="button-row location-actions">
-          <button type="button" className="quiet" onClick={gps}>
+          <button type="button" className="quiet" onClick={() => { update("location", draft.location); gps(); }}>
             Refresh GPS
           </button>
           <button
@@ -611,6 +676,7 @@ function Log({
           <textarea
             ref={notesRef}
             rows={3}
+            maxLength={NOTES_LIMIT}
             value={draft.notes}
             placeholder="Anything else?"
             onChange={(e) => update("notes", e.target.value)}
@@ -627,11 +693,12 @@ function Log({
             saving ||
             c.busy ||
             !!c.error ||
-            !c.calendars.some((x) => x.id === draft.calendarId)
+            !selectedCalendar
           }
         >
           {saving ? "Logging…" : "Log event"}
         </button>
+        </fieldset>
       </form>
     </main>
   );
@@ -816,7 +883,7 @@ export default function SignedIn({ user }: { user: User }) {
         path="/log"
         element={
           <Log
-            key={loc.key}
+            key={loc.state?.uid === user.uid ? loc.state.logKey ?? loc.key : loc.key}
             user={user}
             settings={p.settings}
             shortcuts={p.shortcuts}

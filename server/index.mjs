@@ -92,7 +92,7 @@ app.get("/api/manifest", (req, res) =>
     .type("application/manifest+json")
     .send(
       JSON.stringify(
-        shortcutManifest(req.query.entry, req.query.shortcut, origin),
+        shortcutManifest(req.query.entry, req.query.shortcut, origin, req.query.confirm),
       ),
     ),
 );

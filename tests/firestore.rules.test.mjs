@@ -38,6 +38,9 @@ test("settings and shortcuts are writeable only by owner; credentials never acce
   await assertSucceeds(
     setDoc(doc(owner, "users/alice/shortcuts/walk"), shortcut),
   );
+  await assertSucceeds(setDoc(doc(owner, "users/alice/shortcuts/auto"), { ...shortcut, autoLog: true }));
+  await assertFails(setDoc(doc(owner, "users/alice/shortcuts/bad-auto"), { ...shortcut, autoLog: "true" }));
+  await assertFails(setDoc(doc(other, "users/alice/shortcuts/auto"), { ...shortcut, autoLog: false }));
   await assertFails(getDoc(doc(other, "users/alice/shortcuts/walk")));
   await assertFails(
     setDoc(doc(owner, "users/alice/shortcuts/bad"), {

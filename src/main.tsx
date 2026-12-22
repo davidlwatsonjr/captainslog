@@ -18,6 +18,7 @@ import {
   savedEmail,
   isEmailLink,
 } from "./firebase";
+import { requestsAutoLog } from "./domain";
 import { cleanAuthPath } from "./auth-link";
 import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
@@ -115,7 +116,7 @@ function Landing({ completing = false }: { completing?: boolean }) {
             if (completing) {
               const target = cleanAuthPath(window.location.href);
               await finishEmailLink(email.trim());
-              navigate(target, { replace: true });
+              navigate(target, { replace: true, state: { emailContinuation: true } });
             } else {
               await sendEmailLink(email.trim());
               setSent(true);
@@ -217,13 +218,19 @@ function App() {
     ) as HTMLLinkElement | null;
     if (!link) return;
     if (loc.pathname === "/log" && apiBase) {
-      const p = new URLSearchParams(loc.search),
+      const p = new URLSearchParams(loc.search || (loc.state?.uid === user?.uid ? loc.state?.manifestSearch : "") || ""),
         q = new URLSearchParams();
+      // Custom free-form query values belong in private bookmarks, not a public manifest request.
+      if (["duration", "location", "notes", "calendar"].some(k => p.has(k))) {
+        link.href = "/manifest.json";
+        return;
+      }
       for (const k of ["entry", "shortcut"]) if (p.has(k)) q.set(k, p.get(k)!);
+      if (requestsAutoLog("?" + p)) q.set("confirm", "true");
       link.crossOrigin = "anonymous";
       link.href = apiBase + "/api/manifest?" + q;
     } else link.href = "/manifest.json";
-  }, [loc.pathname, loc.search]);
+  }, [loc.pathname, loc.search, loc.state?.manifestSearch, user?.uid]);
   return (
     <>
       <Header user={user} />

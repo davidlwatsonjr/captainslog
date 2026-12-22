@@ -39,7 +39,7 @@ test("duration is elapsed minutes and invalid date/time is rejected", () => {
   assert.throws(() => eventPayload({ ...d, duration: -1 }, "abc123"));
   assert.throws(() => eventPayload({ ...d, dateTime: "invalid" }, "abc123"));
 });
-import { shortcutLink, initialDraft } from "./domain.ts";
+import { shortcutLink, initialDraft, requestsAutoLog, resolveCalendar } from "./domain.ts";
 test("shortcut link preserves title and identity; defaults are resolved from the signed-in user only", () => {
   const shortcut = {
     id: "a",
@@ -83,4 +83,40 @@ test("shortcut link preserves title and identity; defaults are resolved from the
     ).duration,
     15,
   );
+});
+
+test("query parameters override shortcut and account defaults, with bounded plain text", () => {
+  const shortcut = { id: "a", title: "Old title", defaultDurationMinutes: 30, calendarId: "old", order: 0, autoLog: true };
+  const draft = initialDraft("?entry=Walk+Dogs&shortcut=a&duration=15&location=Home&notes=Hello%0AWorld&calendar=Work&dateTime=2000-01-01", {defaultCalendarId: "primary", autoCaptureLocation: true}, [shortcut]);
+  assert.equal(draft.title, "Walk Dogs");
+  assert.equal(draft.duration, 15);
+  assert.equal(draft.location, "Home");
+  assert.equal(draft.notes, "Hello\nWorld");
+  assert.equal(draft.calendarId, "Work");
+  assert.notEqual(draft.dateTime, "2000-01-01");
+});
+test("only explicit confirm=true with a nonblank entry requests automatic logging", () => {
+  assert.equal(requestsAutoLog("?entry=Walk&confirm=true"), true);
+  for (const search of ["?entry=Walk&confirm", "?entry=Walk&confirm=false", "?confirm=true", "?entry=%20&confirm=true", "?entry=Walk&confirm=true&confirm=false"]) assert.equal(requestsAutoLog(search), false);
+  assert.equal(new URL(shortcutLink({id:"a",title:"Walk",order:0,defaultDurationMinutes:0,autoLog:true}), "https://example.com").searchParams.get("confirm"), "true");
+});
+test("calendar resolution prefers ID and rejects ambiguous or unknown names", () => {
+  const calendars = [{id:"primary",name:"Personal"},{id:"work",name:"Work"},{id:"other",name:"Work"}];
+  assert.equal(resolveCalendar("work", calendars), "work");
+  assert.equal(resolveCalendar("Personal", calendars), "primary");
+  assert.equal(resolveCalendar("Work", calendars), null);
+  assert.equal(resolveCalendar("Missing", calendars), null);
+});
+test("duration is bounded and invalid query values fall back to shortcut duration", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const shortcuts = [{id:"a",title:"Walk",order:0,defaultDurationMinutes:15}];
+  assert.equal(initialDraft("?entry=Walk&duration=-5",settings,shortcuts).duration,0);
+  assert.equal(initialDraft("?entry=Walk&duration=10081",settings,shortcuts).duration,10080);
+  assert.equal(initialDraft("?entry=Walk&duration=garbage&shortcut=a",settings,shortcuts).duration,15);
+  assert.equal(initialDraft("?entry=Walk&duration=3.8",settings,shortcuts).duration,3);
+});
+test("notes are plain text even though Google Calendar accepts HTML", () => {
+  const result = eventPayload(initialDraft("?entry=Walk&location=Home&notes=%3Cb%3EHi%3C%2Fb%3E%26", {defaultCalendarId:null,autoCaptureLocation:true}, []), "abc123");
+  assert.equal(result.description, "&lt;b&gt;Hi&lt;/b&gt;&amp;");
+  assert.equal(result.location, "Home");
 });

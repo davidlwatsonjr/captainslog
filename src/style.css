@@ -499,3 +499,5 @@ footer {
   display: block;
   margin-bottom: 6px;
 }
+
+.log-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 1rem; }

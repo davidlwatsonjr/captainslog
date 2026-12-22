@@ -5,14 +5,14 @@ Updated 2026-12-22 · target: public v1 · Captain’s Log confirmed.
 ## Current baseline
 - Implemented, locally verified: React/TypeScript/Tailwind build; instant/timed event serialization, shortcut link resolution and UID-bound encryption tests; separate client/server lockfiles; CI workflow.
 - Implemented, not integrated: Google sign-in, account-scoped Firestore settings/shortcuts, log form, GPS, Calendar listing/insertion, authorization-code flow/refresh token storage, reconnection draft restore, install icons and manifest, deployment workflow.
-- Not deployed: public GitHub repo and dedicated Firebase/GCP project created; GitHub Pages/custom domain, Google/email authentication and Firestore configured per owner. Deployment/runtime variables corrected and IAM updated per owner; project number 25670161211 and public Firebase SDK config confirmed. First GitHub Actions checks passed, including emulator; deploy preflight stopped before cloud changes. Calendar OAuth client ID supplied and single SECRETS bundle created per owner; deployment and IAM verification pending.
+- Deployed and smoke-tested: production v0.1.0 (0aaadfbd8d95787f7ee4bcfcd602037f886860e5), GitHub Pages custom domain, Firebase rules and Cloud Run revision captainslog-api-00002-2sb. GitHub Actions run 51142281303 attempt 3 succeeded; API health 200, unauthenticated calendars 401, exact frontend CORS, homepage, unauthenticated shortcut deep link and version.json verified. Authenticated Calendar and Android tests pending.
 - No Calendar events were written during development.
 
-## Phase 0 — Project foundation (in progress)
-Owner: Calendar OAuth client ID supplied and single SECRETS bundle created; confirm callback registration and runtime Secret Accessor, enable public Cloud Run invocation after the first deploy. Agent: Firebase Web config committed, public repo seeded and CI/Pages/source-deployment workflows configured; verify deploy and IAM, and document release.
+## Phase 0 — Project foundation (deployed; integration pending)
+Owner: IAM, Calendar OAuth client, SECRETS bundle and public Cloud Run access configured. Agent: production workflows deployed and verified; confirm OAuth callback/consent and live write through an authorized test account.
 
 ## Phase 1 — End-to-end first log (implemented, unverified)
-An external Google test user signs in, connects Calendar once, selects writable calendar and logs an instant/timed event. Test on desktop and Android, including cross-origin OAuth callback and same-UID completion, token binding, state replay, expiry/revocation, zero-duration API behavior and retry safety. Blocked by Phase 0 + OAuth configuration.
+An external Google test user signs in, connects Calendar once, selects writable calendar and logs an instant/timed event. Test on desktop and Android, including cross-origin OAuth callback and same-UID completion, token binding, state replay, expiry/revocation, zero-duration API behavior and retry safety. Ready for authorized end-to-end testing; public OAuth verification remains pending.
 
 ## Phase 2 — Settings, shortcuts and polish (implemented, unverified)
 Verify account isolation; preferences, overrides, copying/bookmarking links, deep links, GPS permissions, accessibility and mobile layout. Review manifest behavior for individual Android shortcuts and confirm reliable install experience. Blocked by first successful integration.

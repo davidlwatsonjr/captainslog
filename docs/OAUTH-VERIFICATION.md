@@ -1,6 +1,6 @@
 # OAuth verification submission
 
-Project: davidlwatsonjr-captainslog (25670161211). Status: preparation; Google Cloud Console unavailable to agent (HTTP 403). Not submitted or approved.
+Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials prepared; owner reports successful production authorization following the secret correction. The unlisted three-minute demo exists, but its content could not be independently reviewed because playback stalled. Google Cloud Console unavailable to agent (HTTP 403). Not submitted or approved.
 
 ## Branding and audience (owner)
 - [Branding](https://console.cloud.google.com/auth/branding?project=davidlwatsonjr-captainslog): Captain's Log; support/notification mailbox confirmed receiving mail; [existing square logo](https://captainslog.davidlwatsonjr.com/icon-512.png) (download PNG, then upload); homepage https://captainslog.davidlwatsonjr.com/; privacy URL https://captainslog.davidlwatsonjr.com/privacy/; authorized domain davidlwatsonjr.com. Verify domain in Search Console as project owner/editor. Confirm all registered callback/origin domains satisfy Google ownership requirements; if the Google-hosted run.app callback is rejected, configure a verified custom API domain and update both callback URL and deployment before submitting. Do not change the Firebase-managed client.
@@ -18,7 +18,16 @@ Project: davidlwatsonjr-captainslog (25670161211). Status: preparation; Google C
 - Owner confirmed runtime Firebase Authentication Admin. Validate support@davidlwatsonjr.com mail delivery and Cloud Logging retention/search access. Configure log exclusions for OAuth callback and shortcut manifest query strings to minimize sensitive operational metadata; do not assert exclusion until confirmed.
 - On a disposable account verify sign-in, event creation, refresh, disconnect, account deletion and stale session protection; inspect Firestore and Firebase Auth for that UID only, without displaying credentials. If deletion partially fails, user may sign in again and retry. After Auth removal, operator may remove a stuck marker only after at least 24h; verify account is gone and data purged first. Never delete existing Calendar events as part of account deletion.
 
-## Demo (owner)
-Record browser flow with a dedicated Google test account/calendar; avoid personal calendar details, secrets or OAuth tokens. Show app URL, sign in, privacy page, separate Google Calendar consent with exactly the two requested scopes, writable calendar picker, create an event and open matching Google Calendar event, then Settings disconnect or delete a disposable account. Video should show actual interactions (not slides); upload as unlisted YouTube and include link. Show English consent screen and use the same client submitted for verification.
+## Demo and submission checklist (owner)
+Owner recorded and uploaded an unlisted three-minute demo; the link is retained in the Drive handoff, not in this public repository. Before submitting, confirm it shows the complete OAuth grant flow, matching app branding and full English consent screen with exactly the submitted scopes, and each API-powered feature. Narration is helpful, not mandatory. Record a browser flow with a dedicated Google test account/calendar if any required content is missing; avoid personal calendar details, secrets or OAuth tokens. Show app URL, sign in, privacy page, separate Google Calendar consent with exactly the two requested scopes, writable calendar picker, create an event and open matching Google Calendar event, then Settings disconnect or delete a disposable account. Video should show actual interactions (not slides); upload as unlisted YouTube and include link. Show English consent screen and use the same client submitted for verification.
+
+Production release check: [successful deployment run 51162588521](https://github.com/davidlwatsonjr/captainslog/actions/runs/51162588521); live [version.json](https://captainslog.davidlwatsonjr.com/version.json) matched commit `5f300241a93d785429df1ee47580aa3a6ecdda09`. Calendar client-secret correction deployed as SECRETS version 2; owner confirmed authorization success. No secret values recorded.
+
+- [x] Branding/logo and Calendar scopes configured (owner confirmed).
+- [x] Production deployment verified; owner confirmed live OAuth success.
+- [x] Scope justifications prepared; unlisted video link supplied.
+- [ ] Confirm video contents meet [Google's demo requirements](https://support.google.com/cloud/answer/13804565?hl=en).
+- [ ] Confirm domain ownership, external audience/publishing status, exact scopes, TTL activation and deletion/revocation behavior.
+- [ ] Submit and respond to Google review; record approval before declaring public launch complete.
 
 Use [Verification Center](https://console.cloud.google.com/auth/verification?project=davidlwatsonjr-captainslog) to submit scope explanations and demo after verifying the live behavior and branding. Respond to Google follow-ups. Official: [sensitive scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification), [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [user data policy](https://developers.google.com/terms/api-services-user-data-policy).

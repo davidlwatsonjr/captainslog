@@ -1,0 +1,36 @@
+# v1 specification
+
+## Problem statement
+People want to record moments as they happen without opening and navigating a full calendar interface or maintaining another event store.
+
+## Solution
+Captain's Log provides a single-purpose, mobile-first form that creates calendar events with a current timestamp and optional duration, location and notes. Reusable shortcut links reduce repeat entry to a tap and a confirmation.
+
+## User stories and acceptance criteria
+1. As a new user, I can sign in with Google and securely connect Calendar once. Firebase identity persists, Calendar connection refreshes server-side, and denied/revoked consent explains how to reconnect. A public release uses external OAuth with required verification.
+2. As a signed-in user, I can open home, tap Log event, and submit a required title to a writable calendar. The primary calendar is the fallback, writable calendars are paginated and listed, and current local date/time and duration 0 are defaults.
+3. As a user, I can select a duration of 0/15/30/60 or custom nonnegative whole minutes. The event includes local UTC offset, actual elapsed duration, and endTimeUnspecified with equal start/end for 0, subject to live API validation. Submission cannot run concurrently; uncertain repeated submissions retry an identical event ID.
+4. As a user, I can enable automatic GPS and override/refresh/clear the result. Location uses five decimal places, never blocks submission and a late response cannot overwrite manual input.
+5. As a repeat user, I can create/edit/delete shortcuts, select a duration and optional calendar override, open a prefilled log and copy a full URL. The URL includes entry title and optional stable shortcut ID. Title-only or deleted shortcut links still prefill the title. Shortcut defaults resolve only from the current user's settings, never a different account's data.
+6. As a user, I can save my default logging calendar and GPS preference, view Google profile, sign out and disconnect Calendar. Preferences and shortcuts are account-scoped, live across clients, and protected by rules.
+7. As a user, my unsent draft survives re-consent in the same tab. Confirmed writes display title, calendar, time and Google Calendar link, plus Log Another and Home; no false success on errors.
+8. As a user, mobile/desktop layouts, keyboard navigation/focus, app icons, bookmarks and install behavior work across expected devices. Log entry focuses Title when empty, Notes when prefilled. Direct URLs rewrite correctly.
+
+## Implementation decisions
+- GitHub Pages SPA (404.html route fallback); Firebase Google and email-link sign-in; native Firestore owner-only data with backend connection/state collections denied to client.
+- Cloud Run Node 24 API authenticates Firebase bearer tokens; separate Google code flow obtains encrypted refresh token once, refreshes access server-side; Calendar API requests use server access tokens and never expose them to browser.
+- Event data remains in Calendar; no history mirror. Backend authenticates connection ownership and validates inputs. Keep unauthorized writes impossible, account switch isolated and API errors honest.
+- Stable shortcut ID disambiguates titles; link title remains explicit. Stale calendar override requires choice, never silently redirects to the wrong calendar.
+- Date/time local, duration minutes, blank notes/location omitted. No offline event queue.
+- Independent project, dedicated runtime and deployment identity, WIF; manually-triggered release after CI and acceptance.
+
+## Testing decisions
+- Behavioral test seams: pure domain event mapping + shortcut resolution; backend credential encryption; API request boundaries using a fake Calendar response or emulator; Firestore rules via emulator (two users and unauthenticated users); browser form and real OAuth/Calendar smoke tests.
+- Tests cover success, invalid input, zero duration, timezone offset, DST, revoked grant, cross-account OAuth/state replay, double taps/lost response, pagination, GPS denial/late response/manual edit, stale calendar and shortcut deletion, account switching and direct navigation. Test in Chrome desktop, Android Chrome and installed shortcut; keyboard and accessibility.
+- No live data changes without an explicit user test; use a dedicated test calendar and two tester identities.
+
+## Out of scope
+Offline event queue, viewing/editing past calendar events, automatic calendar creation, multi-provider integration, sharing, monetization, native Android widgets, analytics and shared portfolio SSO.
+
+## Deployment adjustment
+GitHub Pages serves the custom domain; the Cloud Run API is deployed from source using WIF. App authentication and Calendar account authorization are independent (see ADR 0002).

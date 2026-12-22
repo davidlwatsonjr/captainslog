@@ -1,0 +1,13 @@
+{
+  "projectId": "davidlwatsonjr-captainslog",
+  "region": "us-east1",
+  "service": "captainslog-api",
+  "appOrigin": "https://captainslog.davidlwatsonjr.com",
+  "firebase": {
+    "apiKey": "",
+    "authDomain": "davidlwatsonjr-captainslog.firebaseapp.com",
+    "appId": "",
+    "messagingSenderId": ""
+  },
+  "googleClientId": ""
+}

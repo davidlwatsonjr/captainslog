@@ -1,0 +1,131 @@
+name: Deploy Captain's Log
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: captainslog-production
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci && npm test && npm run build
+      - run: npm ci && npm test
+        working-directory: server
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-captainslog "npm run test:rules"
+  api:
+    if: github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      PROJECT_ID: davidlwatsonjr-captainslog
+      REGION: us-east1
+      SERVICE: captainslog-api
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify isolated deployment configuration
+        run: |
+          set -euo pipefail
+          test "$DEPLOY_SA" = "github-captainslog-deploy@${PROJECT_ID}.iam.gserviceaccount.com" || { echo "::error::Incorrect deployment service account"; exit 1; }
+          test "$RUNTIME_SA" = "captainslog-database-user@${PROJECT_ID}.iam.gserviceaccount.com" || { echo "::error::Incorrect runtime service account"; exit 1; }
+          : "${WIF_PROVIDER:?Set GCP_WORKLOAD_IDENTITY_PROVIDER}"
+          jq -e --arg project "$PROJECT_ID" '.projectId == $project and (.firebase.apiKey|length>0) and (.firebase.appId|length>0) and (.googleClientId|length>0)' config/production.json >/dev/null || { echo "::error::Complete public Firebase web config and Calendar OAuth client ID in config/production.json."; exit 1; }
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Publish Firestore rules
+        run: npx --yes firebase-tools@15.40.0 deploy --project "$PROJECT_ID" --only firestore:rules --non-interactive
+      - name: Deploy and verify Cloud Run service
+        id: deploy
+        run: |
+          set -euo pipefail
+          project_number="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+          test -n "$project_number"
+          api_origin="https://${SERVICE}-${project_number}.${REGION}.run.app"
+          app_origin="$(jq -r .appOrigin config/production.json)"
+          client_id="$(jq -r .googleClientId config/production.json)"
+          gcloud run deploy "$SERVICE" --quiet --project "$PROJECT_ID" --region "$REGION" \
+            --source server --service-account "$RUNTIME_SA" --ingress all --default-url \
+            --min-instances 0 --max-instances 3 --memory 512Mi \
+            --update-env-vars "APP_ORIGIN=$app_origin,API_ORIGIN=$api_origin,GOOGLE_CLIENT_ID=$client_id" \
+            --update-secrets "GOOGLE_CLIENT_SECRET=calendar-oauth-client-secret:latest,TOKEN_ENCRYPTION_KEY=calendar-token-encryption-key:1"
+          # The owner enables public invocation once in Cloud Run; subsequent releases preserve that setting.
+          status="$(curl --silent --show-error --retry 3 --max-time 15 --output /tmp/health --write-out '%{http_code}' "$api_origin/api/health")"
+          if [[ "$status" != 200 ]]; then
+            echo "::error::Cloud Run health returned $status. For the first deployment, enable public invocation in Cloud Run (the API enforces Firebase auth itself)."
+            exit 1
+          fi
+          jq -e '.ok == true' /tmp/health
+          status="$(curl --silent --show-error --output /tmp/auth --dump-header /tmp/headers --write-out '%{http_code}' -H "Origin: $app_origin" "$api_origin/api/calendars")"
+          test "$status" = 401
+          tr -d '\r' < /tmp/headers | grep -Fxi "access-control-allow-origin: $app_origin"
+          echo "url=$api_origin" >> "$GITHUB_OUTPUT"
+          echo "API: $api_origin (health, CORS, and unauthenticated denial verified)" >> "$GITHUB_STEP_SUMMARY"
+  build:
+    needs: api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build production Pages site
+        env:
+          VITE_API_BASE_URL: ${{ needs.api.outputs.url }}
+        run: |
+          set -euo pipefail
+          export VITE_FIREBASE_API_KEY="$(jq -r .firebase.apiKey config/production.json)"
+          export VITE_FIREBASE_AUTH_DOMAIN="$(jq -r .firebase.authDomain config/production.json)"
+          export VITE_FIREBASE_PROJECT_ID="$(jq -r .projectId config/production.json)"
+          export VITE_FIREBASE_APP_ID="$(jq -r .firebase.appId config/production.json)"
+          export VITE_FIREBASE_MESSAGING_SENDER_ID="$(jq -r .firebase.messagingSenderId config/production.json)"
+          npm run build
+          test -f dist/404.html
+          test -f dist/CNAME
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

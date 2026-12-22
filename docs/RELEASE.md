@@ -1,0 +1,21 @@
+# Release checklist
+
+## Infrastructure
+- [ ] Confirm production name, repo, Firebase/GCP project and unique ID, billing budget, US region.
+- [ ] Enable Auth/Firestore/Hosting, Calendar API, Cloud Run, IAM, Secret Manager, Artifact Registry.
+- [ ] Configure separate OAuth client, authorized redirect URIs, Firebase authorized domain + default Firebase auth handler.
+- [ ] Set production environment variables, WIF main/repo restriction, scoped runtime and deploy IAM, secrets and OAuth state TTL.
+- [ ] CI, fresh npm ci/build and tests green; dependency/security review; deploy workflow green. Verify health and exact frontend version; define rollback.
+
+## Integration and security
+- [ ] Test authenticated and unauthenticated API; signed-in UID A cannot read/write UID B settings or token records (emulator and live).
+- [ ] Test OAuth state and completion ticket one-time use/expiry, mismatched initiating UID, scope denial, token revoke, refresh/reconnect and session draft preservation.
+- [ ] Verify Calendar API pagination, actual writable calendar names, default fallback, stale calendar, title/time/offset and duration, instant equal start/end acceptance, idempotent retry and success link.
+- [ ] Confirm no secrets, credentials, calendar details or GPS data in app logs and no auth/Calendar responses cached. Review least-privilege scopes for verification, review runtime IAM and retention/deletion.
+- [ ] Test auto GPS disabled, denied, timeout, refreshed and manual typed values; account switching and sign-out.
+- [ ] Test Chrome desktop / Android mobile / installed app and individual bookmark or home-screen shortcut; confirm destination start URL. Confirm keyboard/focus, screen reader labels, contrast, 320px layout, performance, back navigation.
+- [ ] Complete owner-approved privacy policy (contact, data retention/deletion, revocation, Google API data use), public-domain ownership/branding, external OAuth consent/sensitive scope verification as applicable.
+- [ ] Deploy production; test on dedicated calendar, confirm sign-in, log and retry; remove test artifacts. Link live app from portfolio and verify card.
+- [ ] Review Cloud Logging automatic request URLs (OAuth callback carries a short-lived code and state; shortcut manifest URL may include title). Restrict access and configure log exclusion/redaction for those routes; never log bearer tokens or request bodies.
+
+- [ ] Verify custom-domain GitHub Pages settings, HTTPS, 404 deep-link fallback, exact API CORS, Google popup and email-link completion in same and new browser; validate exact Cloud Run callback URI in OAuth client.

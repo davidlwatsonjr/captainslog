@@ -41,3 +41,8 @@ GitHub Pages serves the custom domain; the Cloud Run API is deployed from source
 - Preserve app sign-in and Calendar reconnection intent. Restrict auto-submit to visible top-level direct/same-origin navigations or explicit authenticated continuation; detectable external referrers fall back to review. Referrer suppression is not a complete origin guarantee.
 - Claim the current history entry before the write, persist the account-scoped draft/event ID for successful recovery or manual retry, replace it with the Logged receipt on success. Never auto-retry a claimed entry. A newly opened bookmark creates a new event.
 - A missing/stale/ambiguous calendar or shortcut requires review. Explicit location overrides GPS; optional GPS gets a bounded 1.5-second window. Auto-log shortcut preference is an optional Firestore boolean, defaults false, and is represented in the copied link and install manifest. Private custom params stay out of public manifest requests.
+
+## UI refinement
+- Retain the original app icon, navy/teal palette and simple native input controls. Use responsive layout, readable color tokens, clear focus, minimum 44px interactive targets, reduced motion, and system light/dark preferences.
+- Keep all existing logging, duration/offset, shortcut editing and account actions in their original flows. Distinguish auto-log, loading/error and destructive states with explicit text, not color alone.
+- Keep the static privacy policy crawlable and its policy text unchanged; use matching responsive light/dark styling.

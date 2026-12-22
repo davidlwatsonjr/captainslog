@@ -38,6 +38,7 @@ import {
   type Calendar,
 } from "./domain";
 import { shouldArmAuto, autoLogDecision } from "./auto-intent";
+import { Icon } from "./icons";
 const db = app ? getFirestore(app) : null;
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -126,8 +127,14 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
   const [editing, setEditing] = useState<Shortcut | null | undefined>(
       undefined,
     ),
-    [toast, setToast] = useState(""),
+    [copied, setCopied] = useState<string | null>(null),
     [error, setError] = useState("");
+  const editorTrigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   async function remove(s: Shortcut) {
     if (
       !window.confirm(
@@ -144,59 +151,60 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
     }
   }
   return (
-    <main>
+    <main className="dashboard">
       <section className="section-top">
-        <p className="eyebrow">Your logbook</p>
-        <h1>Ready when you are.</h1>
+        <h1>Your logbook</h1>
         <Link to="/log" className="primary wide">
-          ＋ Log event
+          <Icon name="plus" /> Log event
         </Link>
       </section>
       <div className="section-heading">
         <h2>Shortcuts</h2>
-        <button className="secondary" onClick={() => setEditing(null)}>
-          ＋ Add
+        <button className="secondary" onClick={e => { editorTrigger.current = e.currentTarget; setEditing(null); }}>
+          <Icon name="plus" /> Add shortcut
         </button>
       </div>
       {!shortcuts.length ? (
         <div className="empty">
-          Create shortcuts for the moments you log often.
+          <span className="empty-icon"><Icon name="bolt" /></span>
+          <strong>No shortcuts yet</strong>
+          <p>Create shortcuts for the moments you log often.</p>
         </div>
       ) : (
         <div className="shortcut-list">
           {shortcuts.map((s) => (
             <article className="shortcut" key={s.id}>
               <Link to={shortcutLink(s)} className="shortcut-title">
-                <strong>{s.title}</strong>
-                <small>{s.defaultDurationMinutes || 0} min{s.defaultOffsetMinutes ? " · " + (s.defaultOffsetMinutes > 0 ? "+" : "") + s.defaultOffsetMinutes + " min offset" : ""} · {s.autoLog ? "Auto-log" : "Tap to log"}</small>
+                <span className="shortcut-main"><strong>{s.title}</strong>
+                <small>{s.defaultDurationMinutes || 0} min{s.defaultOffsetMinutes ? " · " + (s.defaultOffsetMinutes > 0 ? "+" : "") + s.defaultOffsetMinutes + " min offset" : ""} · {s.autoLog ? "Auto-log" : "Tap to log"}</small></span>
+                <Icon name={s.autoLog ? "bolt" : "arrow"} className="icon shortcut-arrow" />
               </Link>
               <div className="actions">
                 <button
+                  aria-label={copied === s.id ? "Copied link for " + s.title : "Copy link for " + s.title}
                   onClick={async () => {
+                    setCopied(null);
+                    setError("");
                     try {
                       await navigator.clipboard.writeText(
                         window.location.origin + shortcutLink(s),
                       );
-                      setToast("Link copied.");
+                      setCopied(s.id);
                     } catch {
                       setError("Could not copy the link.");
                     }
                   }}
                 >
-                  Copy link
+                  <Icon name={copied === s.id ? "check" : "copy"} /> {copied === s.id ? "Copied" : "Copy link"}
                 </button>
-                <button onClick={() => setEditing(s)}>Edit</button>
-                <button onClick={() => void remove(s)}>Delete</button>
+                <button aria-label={"Edit " + s.title} onClick={e => { editorTrigger.current = e.currentTarget; setEditing(s); }}><Icon name="edit" /> Edit</button>
+                <button className="danger-quiet" aria-label={"Delete " + s.title} onClick={() => void remove(s)}><Icon name="trash" /> Delete</button>
               </div>
             </article>
           ))}
         </div>
       )}
-      {toast && (
-        <p className="success" role="status">
-          {toast}
-        </p>
-      )}
+      <p className="sr-only" role="status">{copied ? "Link copied." : ""}</p>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -205,9 +213,13 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
       {editing !== undefined && (
         <ShortcutForm
           user={user}
+          key={editing?.id ?? "new"}
           editing={editing}
           order={Math.max(-1, ...shortcuts.map((s) => s.order)) + 1}
-          close={() => setEditing(undefined)}
+          close={() => {
+            setEditing(undefined);
+            requestAnimationFrame(() => editorTrigger.current?.focus());
+          }}
         />
       )}
     </main>
@@ -271,7 +283,7 @@ function ShortcutForm({
     }
   }
   return (
-    <section className="panel" aria-label="Shortcut editor">
+    <section className="panel shortcut-editor" aria-label="Shortcut editor">
       <h2>{editing ? "Edit shortcut" : "New shortcut"}</h2>
       <form onSubmit={save}>
         <label>
@@ -284,6 +296,7 @@ function ShortcutForm({
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
+        <div className="shortcut-time">
         <label>
           Default duration (minutes)
           <input
@@ -306,6 +319,7 @@ function ShortcutForm({
           />
           <span className="muted small">Negative = earlier, positive = later, 0 = now.</span>
         </label>
+        </div>
         <label>
           Calendar override
           <select
@@ -323,13 +337,13 @@ function ShortcutForm({
           <input type="checkbox" checked={autoLog} onChange={e => setAutoLog(e.target.checked)} />
           Auto-log without confirmation
         </label>
-        <p className="muted small">Opening this shortcut records the event immediately. Use auto-log links only in trusted bookmarks.</p>
+        <p className="muted small toggle-help">Opening this shortcut records the event immediately. Use auto-log links only in trusted bookmarks.</p>
         {c.error && (
           <p className="muted small">
             Calendar list unavailable. You can save without an override.
           </p>
         )}
-        {error && <p className="error">{error}</p>}
+        {error && <p role="alert" className="error">{error}</p>}
         <div className="button-row">
           <button className="secondary" onClick={close} type="button">
             Cancel
@@ -387,6 +401,7 @@ function Log({
   const [visible, setVisible] = useState(document.visibilityState === "visible");
   const titleRef = useRef<HTMLInputElement>(null),
     notesRef = useRef<HTMLTextAreaElement>(null),
+    receiptRef = useRef<HTMLHeadingElement>(null),
     locationGeneration = useRef(0),
     inflight = useRef(false),
     attempt = useRef(!!ownedHistory?.pending),
@@ -531,12 +546,13 @@ function Log({
     if (decision === "calendar") setError("Choose a writable calendar before logging.");
     if (decision === "shortcut") setError("This shortcut is unavailable. Review the entry before logging.");
   }, [armed, c.busy, c.error, c.needsConnect, selectedCalendar, gpsReady, visible, success]);
+  useEffect(() => { if (success) receiptRef.current?.focus(); }, [success]);
   if (success)
     return (
-      <main>
+      <main className="receipt-page">
         <section className="panel confirmation">
-          <div className="check">✓</div>
-          <h1>Logged.</h1>
+          <div className="check"><Icon name="check" /></div>
+          <h1 ref={receiptRef} tabIndex={-1}>Logged.</h1>
           <p>
             <strong>{success.summary}</strong> to {success.calendar} at{" "}
             {new Date(success.dateTime).toLocaleString([], {
@@ -553,7 +569,7 @@ function Log({
               target="_blank"
               rel="noreferrer"
             >
-              Open in Google Calendar ↗
+              Open in Google Calendar <Icon name="external" />
             </a>
           )}
           <button
@@ -563,7 +579,7 @@ function Log({
               navigate("/log", { replace: true, state: null });
             }}
           >
-            Log another
+            <Icon name="plus" /> Log another
           </button>
           <Link to="/" className="quiet">
             Home
@@ -572,15 +588,15 @@ function Log({
       </main>
     );
   return (
-    <main>
-      <Link className="quiet" to="/">
-        ‹ Home
+    <main className="log-page">
+      <Link className="quiet back-link" to="/">
+        <Icon name="back" /> Home
       </Link>
       <h1>Log event</h1>
-      {armed && <p role="status" className="notice">Preparing to log automatically. <button type="button" className="quiet" onClick={() => reviewInstead()}>Review instead</button></p>}
-      <form className="panel" onSubmit={e => { e.preventDefault(); void submit(); }}>
+      {armed && <div role="status" className="notice auto-notice"><span className="spinner" aria-hidden="true" /> <span>Preparing to log automatically.</span> <button type="button" className="quiet" onClick={() => reviewInstead()}>Review instead</button></div>}
+      <form className="panel log-panel" aria-busy={saving} onSubmit={e => { e.preventDefault(); void submit(); }}>
         <fieldset disabled={saving} className="log-fields">
-        <label>
+        <label className="entry-title">
           Log entry
           <input
             ref={titleRef}
@@ -602,9 +618,9 @@ function Log({
             <CalendarOptions items={c.calendars} />
           </select>
         </label>
-        {c.busy && <p className="muted small">Loading calendars…</p>}
+        {c.busy && <p className="muted small inline-status" role="status"><span className="spinner" aria-hidden="true" /> Loading calendars…</p>}
         {c.error && (
-          <div className="notice">
+          <div className="notice calendar-notice" role="alert">
             {c.error}{" "}
             {c.needsConnect ? (
               <button
@@ -622,6 +638,7 @@ function Log({
             )}
           </div>
         )}
+        <div className="log-time">
         <label>
           Date &amp; time
           <input
@@ -643,7 +660,8 @@ function Log({
             onChange={(e) => update("duration", e.target.valueAsNumber || 0)}
           />
         </label>
-        <div className="pills" aria-label="Duration presets">
+        </div>
+        <div className="pills" role="group" aria-label="Duration presets">
           {[0, 15, 30, 60].map((n) => (
             <button
               type="button"
@@ -670,7 +688,7 @@ function Log({
         </label>
         <div className="button-row location-actions">
           <button type="button" className="quiet" onClick={() => { update("location", draft.location); gps(); }}>
-            Refresh GPS
+            <Icon name="pin" /> Refresh GPS
           </button>
           <button
             type="button"
@@ -706,7 +724,7 @@ function Log({
           </p>
         )}
         <button
-          className="primary wide"
+          className="primary wide submit-log"
           disabled={
             saving ||
             c.busy ||
@@ -714,7 +732,7 @@ function Log({
             !selectedCalendar
           }
         >
-          {saving ? "Logging…" : "Log event"}
+          {saving ? <><span className="spinner" aria-hidden="true" /> Logging…</> : <><Icon name="check" /> Log event</>}
         </button>
         </fieldset>
       </form>
@@ -772,23 +790,23 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
     }
   }
   return (
-    <main>
-      <Link className="quiet" to="/">
-        ‹ Home
+    <main className="settings-page">
+      <Link className="quiet back-link" to="/">
+        <Icon name="back" /> Home
       </Link>
       <h1>Settings</h1>
       <section className="panel">
         <div className="profile">
-          {user.photoURL && (
+          {user.photoURL ? (
             <img
               className="profile-photo"
               src={user.photoURL}
               alt=""
               referrerPolicy="no-referrer"
             />
-          )}
+          ) : <span className="profile-fallback"><Icon name="user" /></span>}
           <div>
-            <strong>{user.displayName || "Google account"}</strong>
+            <strong>{user.displayName || "Your account"}</strong>
             <p className="muted small">{user.email}</p>
           </div>
         </div>
@@ -799,7 +817,7 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
             await signOut(auth!);
           }}
         >
-          Sign out
+          <Icon name="logout" /> Sign out
         </button>
       </section>
       <section className="panel">
@@ -836,7 +854,8 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
           />{" "}
           Auto-fill current GPS coordinates
         </label>
-        {c.error && <p className="notice">{c.error}</p>}
+        {c.busy && <p className="muted small inline-status" role="status"><span className="spinner" aria-hidden="true" /> Loading calendars…</p>}
+        {c.error && <p className="notice" role="alert">{c.error}</p>}
         {c.needsConnect ? (
           <button
             className="primary wide"
@@ -862,11 +881,11 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
           </p>
         )}
       </section>
-      <section className="panel">
+      <section className="panel danger-zone">
         <h2>Account deletion</h2>
         <p className="muted small">Permanently remove your account, shortcuts, preferences and Calendar authorization. Google Calendar events you already logged stay on your calendar. A recent sign-in is required.</p>
-        <button className="secondary wide" disabled={deleting} onClick={() => void removeAccount()}>
-          {deleting ? "Deleting account…" : "Delete account"}
+        <button className="danger-button wide" disabled={deleting} onClick={() => void removeAccount()}>
+          {deleting ? <><span className="spinner" aria-hidden="true" /> Deleting account…</> : <><Icon name="trash" /> Delete account</>}
         </button>
         {deletionError && <p className="error" role="alert">{deletionError}</p>}
       </section>
@@ -890,8 +909,8 @@ export default function SignedIn({ user }: { user: User }) {
     );
   if (!p.ready)
     return (
-      <main>
-        <p role="status">Loading your logbook…</p>
+      <main className="loading-screen">
+        <p role="status"><span className="spinner" aria-hidden="true" /> Loading your logbook…</p>
       </main>
     );
   return (
@@ -915,9 +934,7 @@ export default function SignedIn({ user }: { user: User }) {
       <Route
         path="*"
         element={
-          <main>
-            Page not found. <Link to="/">Home</Link>
-          </main>
+          <main><section className="panel confirmation"><h1>Page not found</h1><Link className="primary wide" to="/">Return home</Link></section></main>
         }
       />
     </Routes>

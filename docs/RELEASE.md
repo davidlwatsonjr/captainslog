@@ -24,3 +24,5 @@
 - [ ] Exercise manual and confirmed deep links, title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify Auto-log shortcut copy/install (manual and automatic IDs differ); test cross-origin referral/manual review and no notes/location sent to manifest endpoint.
 
 - [ ] Verify offset links (negative, positive, zero override, malformed, midnight/DST), saved shortcut offset, editable adjusted Date & time, auto-log and reconnect preserving the resolved timestamp.
+
+- [ ] Visual release check: desktop/mobile landing and privacy, signed-in dashboard (empty/populated), shortcut editor, log form (manual/auto/reconnect/error), receipt, settings (connection/deletion) in light and dark; keyboard, long titles, zoom/reflow, native controls and installed app.

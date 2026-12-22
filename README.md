@@ -50,6 +50,10 @@ References: [Firebase email link](https://firebase.google.com/docs/auth/web/emai
 
 For Google OAuth submission and deletion operations, see [verification guide](docs/OAUTH-VERIFICATION.md).
 
+## Visual design
+
+The interface uses system fonts, the existing Captain’s Log logo, a responsive navy/teal design, native form controls and locally defined lightweight icons. Light/dark modes follow the device; keyboard focus and reduced-motion preferences are respected. The theme regression test checks WCAG AA text and control-boundary contrast.
+
 ## OAuth troubleshooting
 
 If consent returns to Settings without connecting Calendar, the page shows a safe reason code (also in `oauthReason` on the URL). Retry with both Calendar permissions selected. If the error persists, report the reason code only; do not share the callback URL, authorization code, tokens, or secret. Cloud Run emits structured `calendar_oauth_failure` records with phase, fixed reason and allowlisted Google error code; no request payload, user identifiers, credentials or provider descriptions. Filter those records in Logs Explorer instead of dumping request logs.

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
   Link,
+  NavLink,
   useLocation,
   useNavigate,
 } from "react-router-dom";
@@ -22,6 +23,7 @@ import { requestsAutoLog } from "./domain";
 import { cleanAuthPath } from "./auth-link";
 import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
+import { Icon } from "./icons";
 const SignedIn = lazy(() => import("./signed-in"));
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -48,11 +50,11 @@ function Header({ user }: { user: User | null }) {
           <img src="/icon-192.png" alt="" /> <span>Captain’s Log</span>
         </Link>
         {user && (
-          <nav>
-            <Link to="/log" aria-label="Log event">
-              Log
-            </Link>
-            <Link to="/settings" aria-label="Settings">
+          <nav aria-label="Main navigation">
+            <NavLink to="/log" aria-label="Log event" className="nav-action">
+              <Icon name="plus" /> <span>Log</span>
+            </NavLink>
+            <NavLink to="/settings" aria-label="Settings" className="nav-action">
               {user.photoURL ? (
                 <img
                   className="avatar"
@@ -61,9 +63,10 @@ function Header({ user }: { user: User | null }) {
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                "Settings"
+                <Icon name="user" />
               )}
-            </Link>
+              <span className="nav-settings-label">Settings</span>
+            </NavLink>
           </nav>
         )}
       </div>
@@ -78,15 +81,18 @@ function Landing({ completing = false }: { completing?: boolean }) {
     [error, setError] = useState("");
   return (
     <main className="landing">
+      <section className="landing-intro">
       <img src="/icon-192.png" alt="" className="hero-icon" />
       <h1>
-        A moment worth
-        <br /> logging.
+        A moment worth logging.
       </h1>
       <p className="lede">
         Keep a timestamped record of everyday life, right in your Google
         Calendar.
       </p>
+      </section>
+      <section className="panel sign-in-panel" aria-labelledby="sign-in-heading">
+      <h2 id="sign-in-heading">{completing ? "Complete sign-in" : "Sign in"}</h2>
       {!completing && (
         <button
           className="primary wide"
@@ -103,9 +109,10 @@ function Landing({ completing = false }: { completing?: boolean }) {
             }
           }}
         >
-          {working ? "Signing in…" : "Sign in with Google"}
+          {working ? <><span className="spinner" aria-hidden="true" /> Signing in…</> : "Sign in with Google"}
         </button>
       )}
+      {!completing && <div className="auth-divider"><span>or</span></div>}
       <form
         className="email-signin"
         onSubmit={async (event) => {
@@ -131,11 +138,10 @@ function Landing({ completing = false }: { completing?: boolean }) {
         <label htmlFor="signin-email">
           {completing
             ? "Confirm the email address used to sign in"
-            : "Or sign in with email"}
+            : "Email address"}
         </label>
         <input
           id="signin-email"
-          aria-label="Email address"
           type="email"
           autoComplete="email"
           required
@@ -171,13 +177,14 @@ function Landing({ completing = false }: { completing?: boolean }) {
           {error}
         </p>
       )}
-      <p className="muted small">
+      <p className="muted small privacy-note">
         Your event details go to your selected Google Calendar. Your preferences
         and shortcuts are saved to your account.
       </p>
       <a href="/privacy/" className="quiet">
-        Privacy
+        Privacy policy
       </a>
+      </section>
     </main>
   );
 }
@@ -235,23 +242,23 @@ function App() {
     <>
       <Header user={user} />
       {user && calendarConnectionError(loc.search) && (
-        <main><p role="alert" className="error">{calendarConnectionError(loc.search)}</p></main>
+        <div className="global-alert"><p role="alert" className="error">{calendarConnectionError(loc.search)}</p></div>
       )}
       {loading ? (
-        <main>
-          <p role="status">Opening your logbook…</p>
+        <main className="loading-screen">
+          <p role="status"><span className="spinner" aria-hidden="true" /> Opening your logbook…</p>
         </main>
       ) : emailLink ? (
         <Landing completing />
       ) : user && ticket ? (
-        <main>
-          <p role="status">Connecting your calendar…</p>
+        <main className="loading-screen">
+          <p role="status"><span className="spinner" aria-hidden="true" /> Connecting your calendar…</p>
         </main>
       ) : user ? (
         <Suspense
           fallback={
-            <main>
-              <p role="status">Opening your logbook…</p>
+            <main className="loading-screen">
+              <p role="status"><span className="spinner" aria-hidden="true" /> Opening your logbook…</p>
             </main>
           }
         >
@@ -260,7 +267,7 @@ function App() {
       ) : (
         <Landing />
       )}
-      <footer>Captain’s Log</footer>
+      <footer><span>Captain’s Log</span>{user && <a href="/privacy/">Privacy</a>}</footer>
     </>
   );
 }

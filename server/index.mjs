@@ -7,22 +7,19 @@ import { OAuth2Client } from "google-auth-library";
 import { seal, open } from "./crypto.mjs";
 import { shortcutManifest } from "./manifest.mjs";
 import { validIdentity, canComplete } from "./oauth-flow.mjs";
+import { parseSecrets } from "./secrets.mjs";
 
 const required = [
   "APP_ORIGIN",
   "API_ORIGIN",
   "GOOGLE_CLIENT_ID",
-  "GOOGLE_CLIENT_SECRET",
-  "TOKEN_ENCRYPTION_KEY",
 ];
 for (const name of required)
   if (!process.env[name]) throw new Error("Missing " + name);
 const origin = new URL(process.env.APP_ORIGIN).origin;
 const redirectUri =
   new URL(process.env.API_ORIGIN).origin + "/api/oauth/callback";
-const key = Buffer.from(process.env.TOKEN_ENCRYPTION_KEY, "base64");
-if (key.length !== 32)
-  throw new Error("TOKEN_ENCRYPTION_KEY must contain 32 bytes");
+const { googleClientSecret, encryptionKey: key } = parseSecrets(process.env.SECRETS);
 const scopes = [
   "https://www.googleapis.com/auth/calendar.readonly",
   "https://www.googleapis.com/auth/calendar.events",
@@ -34,7 +31,7 @@ const db = getFirestore(),
 const oauth = () =>
   new OAuth2Client(
     process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
+    googleClientSecret,
     redirectUri,
   );
 const connection = (uid) => db.collection("calendarConnections").doc(uid);

@@ -77,7 +77,7 @@ jobs:
             --source server --service-account "$RUNTIME_SA" --ingress all --default-url \
             --min-instances 0 --max-instances 3 --memory 512Mi \
             --update-env-vars "APP_ORIGIN=$app_origin,API_ORIGIN=$api_origin,GOOGLE_CLIENT_ID=$client_id" \
-            --update-secrets "GOOGLE_CLIENT_SECRET=calendar-oauth-client-secret:latest,TOKEN_ENCRYPTION_KEY=calendar-token-encryption-key:1"
+            --set-secrets "SECRETS=SECRETS:1"
           # The owner enables public invocation once in Cloud Run; subsequent releases preserve that setting.
           status="$(curl --silent --show-error --retry 3 --max-time 15 --output /tmp/health --write-out '%{http_code}' "$api_origin/api/health")"
           if [[ "$status" != 200 ]]; then

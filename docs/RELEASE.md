@@ -4,7 +4,7 @@
 - [ ] Confirm production name, repo, Firebase/GCP project and unique ID, billing budget, US region.
 - [ ] Enable Auth/Firestore/Hosting, Calendar API, Cloud Run, IAM, Secret Manager, Artifact Registry.
 - [ ] Configure separate OAuth client, authorized redirect URIs, Firebase authorized domain + default Firebase auth handler.
-- [ ] Set production environment variables, WIF main/repo restriction, scoped runtime and deploy IAM, secrets and OAuth state TTL.
+- [ ] Set production environment variables, WIF main/repo restriction, scoped runtime and deploy IAM, single SECRETS bundle with both required keys and OAuth state TTL.
 - [ ] CI, fresh npm ci/build and tests green; dependency/security review; deploy workflow green. Verify health and exact frontend version; define rollback.
 
 ## Integration and security

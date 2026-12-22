@@ -37,7 +37,7 @@ Project `davidlwatsonjr-captainslog`; source `davidlwatsonjr/captainslog` (publi
 
 ## Design
 
-Firestore stores per-account settings and shortcuts; Calendar grants use server-only encrypted credentials. App authentication (Google or email link) and Calendar identity are separate. Calendar auth uses OAuth code flow, PKCE, nonce, single-use state and a second short-lived completion ticket that requires the initiating Firebase UID to prove its identity after redirect. Tokens never reach the browser. A draft is temporarily kept in per-UID tab storage during reconnect. Logs go directly to Calendar, no offline queue/event mirror. A client-generated event ID supports retry safety. Instant logs retain the user-selected timestamp and zero-minute UI duration. The server sends a one-minute compatibility end with endTimeUnspecified because equal start/end was rejected in production; verify the resulting Calendar entry live.
+Firestore stores per-account settings and shortcuts; Calendar grants use server-only encrypted credentials. App authentication (Google or email link) and Calendar identity are separate. Calendar auth uses OAuth code flow, PKCE, nonce, single-use state and a second short-lived completion ticket that requires the initiating Firebase UID to prove its identity after redirect. Tokens never reach the browser. A draft is temporarily kept in per-UID tab storage during reconnect. Logs go directly to Calendar, no offline queue/event mirror. A client-generated event ID supports retry safety. Instant logs retain the user-selected timestamp and zero-minute UI duration. The server sends an ordinary one-minute event, preserving the original timestamp and local UTC offset; equal start/end and the unspecified-end variant were rejected in production. Google Calendar displays a one-minute event, while the app still offers 0 minutes. Verify the resulting Calendar entry live.
 
 Shortcut installs use a per-shortcut manifest generated on the API with absolute frontend URLs and strict cross-origin headers; verify on Android. Browser bookmarks are supported.
 
@@ -53,3 +53,7 @@ For Google OAuth submission and deletion operations, see [verification guide](do
 ## OAuth troubleshooting
 
 If consent returns to Settings without connecting Calendar, the page shows a safe reason code (also in `oauthReason` on the URL). Retry with both Calendar permissions selected. If the error persists, report the reason code only; do not share the callback URL, authorization code, tokens, or secret. Cloud Run emits structured `calendar_oauth_failure` records with phase, fixed reason and allowlisted Google error code; no request payload, user identifiers, credentials or provider descriptions. Filter those records in Logs Explorer instead of dumping request logs.
+
+## Calendar event troubleshooting
+
+For a Calendar rejection, the API logs `calendar_api_failure` with operation, HTTP status and an allowlisted Google reason (or `unknown`). The UI displays an allowlisted reason on HTTP 400 if available. No raw provider messages, user/event details, request paths or credentials are logged. Earlier generic 400 responses discarded the provider JSON, so their exact reason cannot be recovered from application logs.

@@ -9,6 +9,7 @@ import { shortcutManifest } from "./manifest.mjs";
 import { authorizeCalendar, canComplete, currentCalendarGrant, OAuthFailure, oauthDiagnostic } from "./oauth-flow.mjs";
 import { parseSecrets } from "./secrets.mjs";
 import { calendarEventBody } from "./calendar-event.mjs";
+import { calendarErrorDiagnostic } from "./calendar-error.mjs";
 import { deleteAccount, recentSignIn } from "./account-deletion.mjs";
 
 const required = [
@@ -317,6 +318,12 @@ async function calendarRequest(req, res, path, options = {}) {
   }
   if (!result.ok) {
     if (result.status === 409) return { conflict: true, token };
+    const diagnostic = calendarErrorDiagnostic(
+      result.status, await result.json().catch(() => null),
+      options.method === "POST" ? "insert_event" :
+        path.startsWith("users/me/calendarList?") ? "list_calendars" : "get_event",
+    );
+    console.warn(JSON.stringify(diagnostic));
     failure(
       res,
       result.status === 403
@@ -329,7 +336,8 @@ async function calendarRequest(req, res, path, options = {}) {
       result.status === 403
         ? "Calendar access denied. Choose a writable calendar or reconnect."
         : result.status === 400
-          ? "Google rejected the event. Check its date and duration."
+          ? "Google rejected the Calendar request" +
+              (diagnostic.reason === "unknown" ? "." : " (" + diagnostic.reason + ").")
           : "Calendar request failed. Try again.",
     );
     return;

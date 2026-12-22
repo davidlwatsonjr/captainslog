@@ -13,7 +13,7 @@ test("title-only instant log sends a nonempty Calendar interval without changing
   const body = calendarEventBody(instant);
   assert.equal(body.start.dateTime, instant.start.dateTime);
   assert.equal(Date.parse(body.end.dateTime) - Date.parse(body.start.dateTime), 60_000);
-  assert.equal(body.endTimeUnspecified, true);
+  assert.equal(body.endTimeUnspecified, false);
   assert.equal(body.id, instant.id);
   assert.equal(body.summary, instant.summary);
   assert.equal(body.location, undefined);
@@ -27,4 +27,15 @@ test("invalid or reversed intervals and equal explicitly timed intervals are ref
   assert.equal(calendarEventBody({ ...instant, end: { dateTime: "invalid" } }), null);
   assert.equal(calendarEventBody({ ...instant, end: { dateTime: "2026-12-22T15:53:00-05:00" } }), null);
   assert.equal(calendarEventBody({ ...instant, endTimeUnspecified: false }), null);
+});
+
+test("instant log sends exactly the payload of a successful one-minute log", () => {
+  const timed = { ...instant, end: { dateTime: "2026-12-22T15:55:00-05:00" }, endTimeUnspecified: false };
+  assert.deepEqual(calendarEventBody(instant), calendarEventBody(timed));
+});
+test("instant compatibility end preserves offset across midnight and fractional seconds", () => {
+  const dateTime = "2026-12-22T23:59:30.250+05:30";
+  const body = calendarEventBody({ ...instant, start: { dateTime }, end: { dateTime } });
+  assert.equal(body.end.dateTime, "2026-12-23T00:00:30.250+05:30");
+  assert.equal(Date.parse(body.end.dateTime) - Date.parse(dateTime), 60_000);
 });

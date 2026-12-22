@@ -221,7 +221,7 @@ function App() {
       const p = new URLSearchParams(loc.search || (loc.state?.uid === user?.uid ? loc.state?.manifestSearch : "") || ""),
         q = new URLSearchParams();
       // Custom free-form query values belong in private bookmarks, not a public manifest request.
-      if (["duration", "location", "notes", "calendar"].some(k => p.has(k))) {
+      if (["duration", "offset", "location", "notes", "calendar"].some(k => p.has(k))) {
         link.href = "/manifest.json";
         return;
       }

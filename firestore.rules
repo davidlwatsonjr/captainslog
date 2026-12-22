@@ -13,9 +13,10 @@ service cloud.firestore {
       match /shortcuts/{sid} {
         function valid() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['title','defaultDurationMinutes','calendarId','order','createdAt','autoLog']) &&
+          return d.keys().hasOnly(['title','defaultDurationMinutes','defaultOffsetMinutes','calendarId','order','createdAt','autoLog']) &&
             d.title is string && d.title.size() > 0 && d.title.size() <= 200 &&
             (!('defaultDurationMinutes' in d) || (d.defaultDurationMinutes is int && d.defaultDurationMinutes >= 0 && d.defaultDurationMinutes <= 10080)) &&
+            (!('defaultOffsetMinutes' in d) || (d.defaultOffsetMinutes is int && d.defaultOffsetMinutes >= -10080 && d.defaultOffsetMinutes <= 10080)) &&
             (!('calendarId' in d) || d.calendarId == null || d.calendarId is string) &&
             (!('autoLog' in d) || d.autoLog is bool) &&
             d.order is int && d.createdAt is timestamp;

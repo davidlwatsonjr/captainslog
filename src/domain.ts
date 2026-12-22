@@ -6,6 +6,7 @@ export type Shortcut = {
   id: string;
   title: string;
   defaultDurationMinutes: number;
+  defaultOffsetMinutes?: number;
   calendarId?: string;
   order: number;
   autoLog?: boolean;
@@ -15,6 +16,7 @@ export type Draft = {
   calendarId: string;
   calendarNameLookup?: boolean;
   dateTime: string;
+  dateTimeInstant?: number;
   duration: number;
   location: string;
   notes: string;
@@ -38,7 +40,9 @@ export function localISO(date: Date) {
 }
 export function eventPayload(draft: Draft, id: string) {
   const title = draft.title.trim(),
-    start = new Date(draft.dateTime);
+    initial = new Date(draft.dateTimeInstant ?? NaN),
+    start = !Number.isNaN(initial.getTime()) && localInput(initial) === draft.dateTime
+      ? initial : new Date(draft.dateTime);
   if (!title || title.length > 200)
     throw new Error("Enter a title of 1–200 characters.");
   if (!draft.calendarId) throw new Error("Choose a calendar.");
@@ -61,6 +65,7 @@ export function eventPayload(draft: Draft, id: string) {
     ...(draft.duration === 0 ? { endTimeUnspecified: true } : {}),
   };
 }
+export const OFFSET_LIMIT = 10080;
 export const LOCATION_LIMIT = 1000;
 export const NOTES_LIMIT = 4000;
 export function plainText(value: string, limit: number) {
@@ -89,18 +94,26 @@ export function initialDraft(
   search: string,
   settings: Settings,
   shortcuts: Shortcut[],
+  now = new Date(),
 ): Draft {
   const params = new URLSearchParams(search),
     title = plainText(params.get("entry") ?? "", 200);
   const shortcut = shortcuts.find((s) => s.id === params.get("shortcut"));
   const rawDuration = params.get("duration");
   const duration = rawDuration !== null && rawDuration.trim() !== "" ? Number(rawDuration) : NaN;
+  const rawOffset = params.get("offset");
+  const offset = rawOffset !== null && rawOffset.trim() !== "" ? Number(rawOffset) : NaN;
+  const offsetMinutes = Number.isFinite(offset)
+    ? Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.trunc(offset)))
+    : shortcut?.defaultOffsetMinutes ?? 0;
+  const start = new Date(Math.floor(now.getTime() / 60_000) * 60_000 + offsetMinutes * 60_000);
   return {
     title,
     calendarId: params.has("calendar") ? plainText(params.get("calendar") ?? "", 1024) : shortcut?.calendarId || settings.defaultCalendarId || "primary",
     calendarNameLookup: params.has("calendar"),
     duration: Number.isFinite(duration) ? Math.max(0, Math.min(10080, Math.trunc(duration))) : shortcut?.defaultDurationMinutes ?? 0,
-    dateTime: localInput(),
+    dateTime: localInput(start),
+    dateTimeInstant: start.getTime(),
     location: plainText(params.get("location") ?? "", LOCATION_LIMIT),
     notes: plainText(params.get("notes") ?? "", NOTES_LIMIT),
   };

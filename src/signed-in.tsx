@@ -27,6 +27,7 @@ import {
   initialDraft,
   shortcutLink,
   eventPayload,
+  OFFSET_LIMIT,
   localInput,
   resolveCalendar,
   LOCATION_LIMIT,
@@ -167,7 +168,7 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
             <article className="shortcut" key={s.id}>
               <Link to={shortcutLink(s)} className="shortcut-title">
                 <strong>{s.title}</strong>
-                <small>{s.defaultDurationMinutes || 0} min · {s.autoLog ? "Auto-log" : "Tap to log"}</small>
+                <small>{s.defaultDurationMinutes || 0} min{s.defaultOffsetMinutes ? " · " + (s.defaultOffsetMinutes > 0 ? "+" : "") + s.defaultOffsetMinutes + " min offset" : ""} · {s.autoLog ? "Auto-log" : "Tap to log"}</small>
               </Link>
               <div className="actions">
                 <button
@@ -226,6 +227,7 @@ function ShortcutForm({
   const c = useCalendars(),
     [title, setTitle] = useState(editing?.title ?? ""),
     [duration, setDuration] = useState(editing?.defaultDurationMinutes ?? 0),
+    [offset, setOffset] = useState(editing?.defaultOffsetMinutes ?? 0),
     [calendarId, setCalendarId] = useState(editing?.calendarId ?? ""),
     [autoLog, setAutoLog] = useState(editing?.autoLog === true),
     [error, setError] = useState(""),
@@ -236,7 +238,8 @@ function ShortcutForm({
       !title.trim() ||
       !Number.isSafeInteger(duration) ||
       duration < 0 ||
-      duration > 10080
+      duration > 10080 ||
+      !Number.isSafeInteger(offset) || Math.abs(offset) > OFFSET_LIMIT
     )
       return;
     setSaving(true);
@@ -245,6 +248,7 @@ function ShortcutForm({
       const fields = {
         title: title.trim(),
         defaultDurationMinutes: duration,
+        defaultOffsetMinutes: offset,
         calendarId: calendarId || null,
         autoLog,
         order: editing?.order ?? order,
@@ -289,6 +293,18 @@ function ShortcutForm({
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value))}
           />
+        </label>
+        <label>
+          Time offset (minutes)
+          <input
+            type="number"
+            min={-OFFSET_LIMIT}
+            max={OFFSET_LIMIT}
+            step={1}
+            value={offset}
+            onChange={(e) => setOffset(Number(e.target.value))}
+          />
+          <span className="muted small">Negative = earlier, positive = later, 0 = now.</span>
         </label>
         <label>
           Calendar override
@@ -379,7 +395,7 @@ function Log({
   const selectedCalendar = resolveCalendar(draft.calendarId, c.calendars, draft.calendarNameLookup === true);
   const logKey = ownedHistory?.logKey ?? route.key;
   const manifestParams = new URLSearchParams();
-  if (params.has("entry") && !["duration", "location", "notes", "calendar"].some(k => params.has(k))) {
+  if (params.has("entry") && !["duration", "offset", "location", "notes", "calendar"].some(k => params.has(k))) {
     for (const k of ["entry", "shortcut"]) if (params.has(k)) manifestParams.set(k, params.get(k)!);
     if (params.getAll("confirm").length === 1 && params.get("confirm") === "true") manifestParams.set("confirm", "true");
   }
@@ -394,13 +410,14 @@ function Log({
     removeSaved(user.uid);
   }
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
-    const next = { ...draft, [key]: value, ...(key === "calendarId" ? {calendarNameLookup: false} : {}) };
+    const patch = { [key]: value, ...(key === "calendarId" ? {calendarNameLookup: false} : {}), ...(key === "dateTime" ? {dateTimeInstant: undefined} : {}) };
+    const next = { ...draft, ...patch };
     if (armed) reviewInstead(next);
     if (attempt.current) {
       attempt.current = false;
       setEventId(crypto.randomUUID().replaceAll("-", ""));
     }
-    setDraft((d) => ({ ...d, [key]: value, ...(key === "calendarId" ? {calendarNameLookup: false} : {}) }));
+    setDraft((d) => ({ ...d, ...patch }));
   };
   function gps() {
     const generation = ++locationGeneration.current;
@@ -459,7 +476,7 @@ function Log({
       setConnecting(false);
     }
   }
-  async function submit(automatic = false) {
+  async function submit() {
     if (inflight.current || !selectedCalendar || c.busy || c.error || success) return;
     inflight.current = true;
     setArmed(false);
@@ -468,7 +485,7 @@ function Log({
     locationGeneration.current++;
     setLocState("");
     attempt.current = true;
-    const current = { ...draft, calendarId: selectedCalendar, calendarNameLookup: false, ...(automatic ? {dateTime: localInput()} : {}) };
+    const current = { ...draft, calendarId: selectedCalendar, calendarNameLookup: false };
     setDraft(current);
     // Replace this history entry before the write; a reload can recover the
     // exact draft and event ID, but must never automatically send it again.
@@ -507,7 +524,7 @@ function Log({
     if (decision === "wait") return;
     if (decision === "submit") {
       autoStarted.current = true;
-      void submit(true);
+      void submit();
       return;
     }
     reviewInstead();
@@ -522,7 +539,8 @@ function Log({
           <h1>Logged.</h1>
           <p>
             <strong>{success.summary}</strong> to {success.calendar} at{" "}
-            {new Date(success.dateTime).toLocaleTimeString([], {
+            {new Date(success.dateTime).toLocaleString([], {
+              ...(success.dateTime.slice(0, 10) !== localInput().slice(0, 10) ? {month: "short", day: "numeric", year: "numeric"} : {}),
               hour: "numeric",
               minute: "2-digit",
             })}

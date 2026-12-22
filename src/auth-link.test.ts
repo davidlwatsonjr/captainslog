@@ -10,6 +10,6 @@ test("email-link return preserves shortcut while removing auth codes and tickets
   );
 });
 test("email-link return preserves all logging parameters including explicit confirmation", () => {
-  assert.equal(cleanAuthPath("https://example.com/log?entry=Walk&duration=15&location=Home&notes=Hi&calendar=primary&confirm=true&mode=signIn&oobCode=code"),
-    "/log?entry=Walk&duration=15&location=Home&notes=Hi&calendar=primary&confirm=true");
+  assert.equal(cleanAuthPath("https://example.com/log?entry=Walk&duration=15&offset=-120&location=Home&notes=Hi&calendar=primary&confirm=true&mode=signIn&oobCode=code"),
+    "/log?entry=Walk&duration=15&offset=-120&location=Home&notes=Hi&calendar=primary&confirm=true");
 });

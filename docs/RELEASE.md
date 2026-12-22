@@ -22,3 +22,5 @@
 - [ ] Verify custom-domain GitHub Pages settings, HTTPS, 404 deep-link fallback, exact API CORS, Google popup and email-link completion in same and new browser; validate exact Cloud Run callback URI in OAuth client.
 
 - [ ] Exercise manual and confirmed deep links, title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify Auto-log shortcut copy/install (manual and automatic IDs differ); test cross-origin referral/manual review and no notes/location sent to manifest endpoint.
+
+- [ ] Verify offset links (negative, positive, zero override, malformed, midnight/DST), saved shortcut offset, editable adjusted Date & time, auto-log and reconnect preserving the resolved timestamp.

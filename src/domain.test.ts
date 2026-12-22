@@ -120,3 +120,45 @@ test("notes are plain text even though Google Calendar accepts HTML", () => {
   assert.equal(result.description, "&lt;b&gt;Hi&lt;/b&gt;&amp;");
   assert.equal(result.location, "Home");
 });
+
+test("relative offset adjusts the displayed date and event start, including across midnight", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 1, 15, 42);
+  const earlier = initialDraft("?entry=Walk&offset=-120", settings, [], now);
+  assert.equal(earlier.dateTime, "2026-12-21T23:15");
+  assert.equal(new Date(eventPayload(earlier, "abc123").start.dateTime).getTime(), new Date(2026, 11, 21, 23, 15).getTime());
+  assert.equal(initialDraft("?entry=Walk&offset=30", settings, [], now).dateTime, "2026-12-22T01:45");
+});
+
+test("shortcut offset defaults and explicit overrides, including zero, are bounded and backward compatible", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 12, 0);
+  const shortcuts = [{id:"a",title:"Walk",order:0,defaultDurationMinutes:15,defaultOffsetMinutes:-30}];
+  const link = shortcutLink(shortcuts[0]);
+  const time = (query: string) => initialDraft(link + query, settings, shortcuts, now).dateTime;
+  assert.equal(time(""), "2026-12-22T11:30");
+  assert.equal(time("&offset=0"), "2026-12-22T12:00");
+  assert.equal(time("&offset=30.9"), "2026-12-22T12:30");
+  assert.equal(time("&offset=-1.9"), "2026-12-22T11:59");
+  assert.equal(time("&offset=bogus"), "2026-12-22T11:30");
+  assert.equal(time("&offset="), "2026-12-22T11:30");
+  assert.equal(time("&offset=10081"), "2026-12-29T12:00");
+  assert.equal(time("&offset=-10081"), "2026-12-15T12:00");
+  assert.equal(initialDraft(link, settings, [], now).dateTime, "2026-12-22T12:00");
+});
+
+test("offset uses elapsed minutes across DST and preserves the correct instant through submission", () => {
+  const originalTZ = process.env.TZ;
+  try {
+    process.env.TZ = "America/New_York";
+    const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+    const draft = initialDraft("?entry=Walk&offset=60&confirm=true", settings, [], new Date("2026-11-01T01:15:00-04:00"));
+    assert.equal(draft.dateTime, "2026-11-01T01:15");
+    assert.equal(eventPayload(draft, "abc123").start.dateTime, "2026-11-01T01:15:00-05:00");
+    assert.equal(eventPayload({...draft,dateTime:"2026-11-01T03:00"}, "abc123").start.dateTime,"2026-11-01T03:00:00-05:00");
+    const spring = initialDraft("?entry=Walk&offset=60", settings, [], new Date("2026-03-08T01:30:00-05:00"));
+    assert.equal(spring.dateTime, "2026-03-08T03:30");
+  } finally {
+    if (originalTZ === undefined) delete process.env.TZ; else process.env.TZ = originalTZ;
+  }
+});

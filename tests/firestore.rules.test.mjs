@@ -41,6 +41,14 @@ test("settings and shortcuts are writeable only by owner; credentials never acce
   await assertSucceeds(setDoc(doc(owner, "users/alice/shortcuts/auto"), { ...shortcut, autoLog: true }));
   await assertFails(setDoc(doc(owner, "users/alice/shortcuts/bad-auto"), { ...shortcut, autoLog: "true" }));
   await assertFails(setDoc(doc(other, "users/alice/shortcuts/auto"), { ...shortcut, autoLog: false }));
+
+  for (const offset of [-10080, -120, 0, 30, 10080]) {
+    await assertSucceeds(setDoc(doc(owner, "users/alice/shortcuts/offset-" + offset), { ...shortcut, defaultOffsetMinutes: offset }));
+  }
+  for (const [i, offset] of [-10081, 10081, 1.5, "30", null].entries()) {
+    await assertFails(setDoc(doc(owner, "users/alice/shortcuts/bad-offset-" + i), { ...shortcut, defaultOffsetMinutes: offset }));
+  }
+  await assertFails(setDoc(doc(other, "users/alice/shortcuts/other-offset"), { ...shortcut, defaultOffsetMinutes: 30 }));
   await assertFails(getDoc(doc(other, "users/alice/shortcuts/walk")));
   await assertFails(
     setDoc(doc(owner, "users/alice/shortcuts/bad"), {

@@ -1,7 +1,7 @@
-import { shortcutLink, type Shortcut } from "./domain.ts";
+import { requestsAutoLog, shortcutLink, type Shortcut } from "./domain.ts";
 
-// A URL or browser history state cannot authorize a write. Only a deliberate
-// dashboard gesture creates a short-lived, one-use, in-memory intent.
+// Dashboard gestures retain a short-lived, one-use, account-bound intent.
+// Explicit confirmed deep links are also supported; referrers are only a heuristic.
 let pending: { token: string; uid: string; search: string; expires: number } | undefined;
 
 export function armShortcutIntent(uid: string, shortcut: Shortcut) {
@@ -13,14 +13,18 @@ export function armShortcutIntent(uid: string, shortcut: Shortcut) {
 
 export function shouldArmAuto(input: {
   search: string; uid: string; token?: string; consumed: boolean; topLevel: boolean;
-  navigationType: string; shortcuts: Shortcut[];
+  navigationType: string; shortcuts: Shortcut[]; trustedSource: boolean;
 }) {
   const intent = pending;
   pending = undefined;
-  if (!intent || input.consumed || !input.topLevel || input.navigationType !== "PUSH" ||
-      intent.expires < Date.now() || input.token !== intent.token || input.uid !== intent.uid ||
-      input.search !== intent.search) return false;
-  return input.shortcuts.some(s => s.autoLog === true && shortcutLink(s).slice("/log".length) === input.search);
+  if (input.consumed || !input.topLevel || new URLSearchParams(input.search).has("oauth")) return false;
+  if (input.token !== undefined) {
+    // Do not fall back to URL confirmation for a stale or forged dashboard intent.
+    if (!intent || input.navigationType !== "PUSH" || intent.expires < Date.now() ||
+        input.token !== intent.token || input.uid !== intent.uid || input.search !== intent.search) return false;
+    return input.shortcuts.some(s => s.autoLog === true && shortcutLink(s).slice("/log".length) === input.search);
+  }
+  return input.trustedSource && requestsAutoLog(input.search);
 }
 export function autoLogDecision(input: {
   armed: boolean; started: boolean; success: boolean; busy: boolean; visible: boolean;

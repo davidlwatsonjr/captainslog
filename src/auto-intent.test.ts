@@ -4,13 +4,17 @@ import { armShortcutIntent, shouldArmAuto, autoLogDecision } from "./auto-intent
 import { shortcutLink } from "./domain.ts";
 
 const shortcut = { id:"abc", title:"Walk", order:0, defaultDurationMinutes:15, autoLog:true };
-const direct = { search: shortcutLink(shortcut).slice("/log".length), uid:"owner", consumed:false, topLevel:true, navigationType:"PUSH", shortcuts:[shortcut] };
-test("arbitrary inbound links, including legacy confirm=true, never arm a write", () => {
-  for (const navigationType of ["POP","PUSH","REPLACE"]) {
-    assert.equal(shouldArmAuto({...direct, navigationType, search:direct.search+"&confirm=true"}),false);
-    assert.equal(shouldArmAuto({...direct, navigationType, token:"forged"}),false);
-  }
-  assert.equal(shouldArmAuto({...direct, search:"?oauth=connected"}),false);
+const direct = { search: shortcutLink(shortcut).slice("/log".length), uid:"owner", consumed:false, topLevel:true, navigationType:"PUSH", shortcuts:[shortcut], trustedSource:true };
+test("fresh top-level explicitly confirmed bookmark, CLI and installed launches arm, but detected external links require review", () => {
+  assert.equal(shouldArmAuto({...direct,navigationType:"POP"}),true);
+  assert.equal(shouldArmAuto({...direct,search:"?entry=Walk&confirm=true"}),true);
+  assert.equal(shouldArmAuto({...direct,trustedSource:false}),false);
+  assert.equal(shouldArmAuto({...direct,topLevel:false}),false);
+  assert.equal(shouldArmAuto({...direct,consumed:true}),false);
+  assert.equal(shouldArmAuto({...direct,search:"?entry=Walk&confirm=true&oauth=connected"}),false);
+  for (const search of ["?entry=Walk","?entry=Walk&confirm=false","?entry=Walk&confirm=True","?entry=Walk&confirm=true&confirm=true","?entry=&confirm=true","?entry=Walk&entry=Other&confirm=true"])
+    assert.equal(shouldArmAuto({...direct,search}),false);
+  assert.equal(shouldArmAuto({...direct,token:"forged"}),false);
 });
 test("deliberate opted-in shortcut arms exactly one matching in-app navigation", () => {
   const token = armShortcutIntent("owner",shortcut);

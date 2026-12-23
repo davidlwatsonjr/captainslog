@@ -27,6 +27,7 @@ import {
   initialDraft,
   updateDraft,
   shortcutLink,
+  requestsAutoLog,
   eventPayload,
   OFFSET_LIMIT,
   localInput,
@@ -343,9 +344,9 @@ function ShortcutForm({
         </label>
         <label className="toggle">
           <input type="checkbox" checked={autoLog} onChange={e => setAutoLog(e.target.checked)} />
-          Auto-log when selected in the app
+          Auto-log without confirmation
         </label>
-        <p className="muted small toggle-help">Selecting this shortcut on your dashboard logs immediately when Calendar is connected. Copied links, installed shortcuts and reconnection always open a draft for review.</p>
+        <p className="muted small toggle-help">Selecting this shortcut or opening its confirmed bookmark or installed shortcut can log immediately when Calendar is connected. Use confirmed links only from sources you trust. Reconnect restores a draft for review.</p>
         {c.error && (
           <p className="muted small">
             Calendar list unavailable. You can save without an override.
@@ -399,9 +400,11 @@ function Log({
     [saving, setSaving] = useState(false),
     [success, setSuccess] = useState<Receipt | null>(ownedHistory?.receipt ?? null),
     [connecting, setConnecting] = useState(false);
+  const externalReferrer = document.referrer && new URL(document.referrer).origin !== window.location.origin;
   const [armed, setArmed] = useState(() => shouldArmAuto({
     search: route.search, uid: user.uid, token: history?.autoIntent, consumed: !!ownedHistory || !!restored,
     topLevel: window.top === window.self, navigationType, shortcuts,
+    trustedSource: !externalReferrer || navigationType === "PUSH" || route.state?.emailContinuation === true,
   }));
   const [gpsReady, setGpsReady] = useState(!settings.autoCaptureLocation || params.has("location") || !!restored || !!success);
   const [visible, setVisible] = useState(document.visibilityState === "visible");
@@ -418,6 +421,7 @@ function Log({
   const manifestParams = new URLSearchParams();
   if (params.has("entry") && !["duration", "offset", "location", "notes", "calendar"].some(k => params.has(k))) {
     for (const k of ["entry", "shortcut"]) if (params.has(k)) manifestParams.set(k, params.get(k)!);
+    if (requestsAutoLog(route.search)) manifestParams.set("confirm", "true");
   }
   const manifestSearch = restored?.manifestSearch ?? ownedHistory?.manifestSearch ??
     (manifestParams.size ? "?" + manifestParams : undefined);
@@ -537,7 +541,7 @@ function Log({
     const decision = autoLogDecision({
       armed, started: autoStarted.current, success: !!success, busy: c.busy, visible,
       error: !!c.error, needsConnect: c.needsConnect, selectedCalendar: !!selectedCalendar,
-      validShortcut: shortcuts.some(s => s.autoLog === true && s.id === params.get("shortcut")),
+      validShortcut: !params.has("shortcut") || shortcuts.some(s => s.id === params.get("shortcut") && (history?.autoIntent === undefined || s.autoLog === true)),
       gpsReady,
     });
     if (decision === "wait") return;

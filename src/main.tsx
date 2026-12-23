@@ -19,6 +19,7 @@ import {
   savedEmail,
   isEmailLink,
 } from "./firebase";
+import { requestsAutoLog } from "./domain";
 import { cleanAuthPath } from "./auth-link";
 import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
@@ -234,6 +235,7 @@ function App() {
         return;
       }
       for (const k of ["entry", "shortcut"]) if (p.has(k)) q.set(k, p.get(k)!);
+      if (requestsAutoLog("?" + p)) q.set("confirm", "true");
       link.crossOrigin = "anonymous";
       link.href = apiBase + "/api/manifest?" + q;
     } else link.href = "/manifest.json";

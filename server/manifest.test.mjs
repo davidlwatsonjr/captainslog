@@ -20,11 +20,11 @@ test("cross-origin manifest resolves install URL, scope and artwork to the front
   assert.ok(m.icons.every((i) => new URL(i.src).origin === origin));
   assert.equal(new URL(m.id).origin, origin);
 });
-test("legacy confirmed installed shortcuts retain identity but launch review-only drafts", () => {
+test("confirmed installed shortcuts preserve automatic launch and stable distinct identity", () => {
   const manual = shortcutManifest("Walk", "abc", "https://example.com");
   const automatic = shortcutManifest("Walk", "abc", "https://example.com", "true");
-  assert.equal(new URL(automatic.start_url).searchParams.has("confirm"), false);
-  assert.ok(!automatic.name.includes("Auto-log"));
+  assert.equal(new URL(automatic.start_url).searchParams.get("confirm"), "true");
+  assert.ok(automatic.name.includes("Auto-log"));
   assert.notEqual(automatic.id, manual.id);
   assert.equal(new URL(shortcutManifest("", "", "https://example.com", "true").start_url).searchParams.has("confirm"), false);
 });

@@ -73,6 +73,12 @@ export const NOTES_LIMIT = 4000;
 export function plainText(value: string, limit: number) {
   return value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "").trim().slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
 }
+// Explicit URL confirmation is a product feature, not proof of navigation origin.
+export function requestsAutoLog(search: string) {
+  const p = new URLSearchParams(search);
+  return p.getAll("confirm").length === 1 && p.get("confirm") === "true" &&
+    p.getAll("entry").length === 1 && !!plainText(p.get("entry") ?? "", 200);
+}
 export function resolveCalendar(value: string, calendars: Calendar[], allowName = true) {
   if (calendars.some(c => c.id === value)) return value;
   if (!allowName) return null;
@@ -84,7 +90,7 @@ export function shortcutLink(s: Shortcut) {
     "/log?entry=" +
     encodeURIComponent(s.title) +
     "&shortcut=" +
-    encodeURIComponent(s.id)
+    encodeURIComponent(s.id) + (s.autoLog === true ? "&confirm=true" : "")
   );
 }
 export function initialDraft(

@@ -39,7 +39,7 @@ test("duration is elapsed minutes and invalid date/time is rejected", () => {
   assert.throws(() => eventPayload({ ...d, duration: -1 }, "abc123"));
   assert.throws(() => eventPayload({ ...d, dateTime: "invalid" }, "abc123"));
 });
-import { shortcutLink, initialDraft, requestsAutoLog, resolveCalendar } from "./domain.ts";
+import { shortcutLink, initialDraft, requestsAutoLog, resolveCalendar, updateDraft } from "./domain.ts";
 test("shortcut link preserves title and identity; defaults are resolved from the signed-in user only", () => {
   const shortcut = {
     id: "a",
@@ -161,4 +161,97 @@ test("offset uses elapsed minutes across DST and preserves the correct instant t
   } finally {
     if (originalTZ === undefined) delete process.env.TZ; else process.env.TZ = originalTZ;
   }
+});
+
+test("duration-only logs default to a completed activity ending when the form opened", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 0, 5, 42);
+  const draft = initialDraft("?entry=Walk&duration=10&confirm=true", settings, [], now);
+  const event = eventPayload(draft, "abc123");
+  assert.equal(draft.dateTime, "2026-12-21T23:55");
+  assert.equal(new Date(event.end.dateTime).getTime(), new Date(2026, 11, 22, 0, 5).getTime());
+  assert.equal(initialDraft("?entry=Walk", settings, [], now).dateTime, "2026-12-22T00:05");
+});
+
+test("changing duration moves only automatic starts; manually editing start time fixes it", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 20, 40, 42);
+  let draft = initialDraft("?entry=Walk&duration=10", settings, [], now);
+  draft = updateDraft(draft, "duration", 20);
+  assert.equal(draft.dateTime, "2026-12-22T20:20");
+  assert.equal(new Date(eventPayload(draft, "abc123").end.dateTime).getTime(), new Date(2026, 11, 22, 20, 40).getTime());
+  draft = updateDraft(draft, "dateTime", "2026-12-22T20:00");
+  draft = updateDraft(draft, "duration", 30);
+  assert.equal(draft.dateTime, "2026-12-22T20:00");
+  assert.equal(new Date(eventPayload(draft, "abc123").end.dateTime).getTime(), new Date(2026, 11, 22, 20, 30).getTime());
+});
+
+test("explicit URL offsets (including zero) and nonzero saved offsets stay fixed during duration edits", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 20, 40);
+  const shortcuts = [
+    {id:"a",title:"Walk",order:0,defaultDurationMinutes:10,defaultOffsetMinutes:0},
+    {id:"b",title:"Walk",order:1,defaultDurationMinutes:10,defaultOffsetMinutes:-30},
+  ];
+  for (const [search, expected] of [
+    ["?entry=Walk&offset=0&duration=10", "2026-12-22T20:40"],
+    ["?entry=Walk&offset=60&duration=10", "2026-12-22T21:40"],
+    ["?entry=Walk&offset=-15&duration=10", "2026-12-22T20:25"],
+    ["?entry=Walk&shortcut=b", "2026-12-22T20:10"],
+    ["?entry=Walk&shortcut=b&offset=0", "2026-12-22T20:40"],
+  ]) {
+    const draft = initialDraft(search, settings, shortcuts, now);
+    assert.equal(draft.dateTime, expected);
+    assert.equal(updateDraft(draft, "duration", 30).dateTime, expected);
+  }
+  for (const search of ["?entry=Walk&shortcut=a", "?entry=Walk&shortcut=a&offset=invalid", "?entry=Walk&shortcut=a&offset="]) {
+    const draft = initialDraft(search, settings, shortcuts, now);
+    assert.equal(draft.dateTime, "2026-12-22T20:30");
+    assert.equal(updateDraft(draft, "duration", 30).dateTime, "2026-12-22T20:10");
+  }
+});
+
+test("automatic start and explicit mode survive draft serialization, reconnect and retry", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 20, 40);
+  const draft = initialDraft("?entry=Walk&duration=10", settings, [], now);
+  const restored = JSON.parse(JSON.stringify(draft));
+  assert.deepEqual(eventPayload(restored, "abc123"), eventPayload(draft, "abc123"));
+  const edited = updateDraft(restored, "duration", 30);
+  assert.equal(edited.dateTime, "2026-12-22T20:10");
+  const manual = updateDraft(edited, "dateTime", "2026-12-22T19:00");
+  assert.equal(updateDraft(JSON.parse(JSON.stringify(manual)), "duration", 10).dateTime, "2026-12-22T19:00");
+  // A draft saved by an earlier release has no automatic anchor.
+  const { automaticEndInstant: _legacy, ...legacy } = draft;
+  assert.equal(updateDraft(legacy, "duration", 30).dateTime, "2026-12-22T20:30");
+});
+
+test("automatic elapsed-duration adjustment preserves the exact instant across both DST transitions", () => {
+  const originalTZ = process.env.TZ;
+  try {
+    process.env.TZ = "America/New_York";
+    const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+    const fall = initialDraft("?entry=Walk&duration=60", settings, [], new Date("2026-11-01T01:15:00-05:00"));
+    const event = eventPayload(fall, "abc123");
+    assert.equal(event.start.dateTime, "2026-11-01T01:15:00-04:00");
+    assert.equal(event.end.dateTime, "2026-11-01T01:15:00-05:00");
+    const changed = eventPayload(updateDraft(fall, "duration", 90), "abc123");
+    assert.equal(changed.start.dateTime, "2026-11-01T00:45:00-04:00");
+    assert.equal(changed.end.dateTime, event.end.dateTime);
+    const spring = initialDraft("?entry=Walk&duration=60", settings, [], new Date("2026-03-08T03:30:00-04:00"));
+    assert.equal(eventPayload(spring, "abc123").start.dateTime, "2026-03-08T01:30:00-05:00");
+    assert.equal(eventPayload(spring, "abc123").end.dateTime, "2026-03-08T03:30:00-04:00");
+  } finally {
+    if (originalTZ === undefined) delete process.env.TZ; else process.env.TZ = originalTZ;
+  }
+});
+
+test("invalid manual duration remains invalid without corrupting automatic timing", () => {
+  const settings = {defaultCalendarId:null,autoCaptureLocation:true};
+  const now = new Date(2026, 11, 22, 20, 40);
+  const draft = initialDraft("?entry=Walk&duration=10", settings, [], now);
+  const invalid = updateDraft(draft, "duration", -1);
+  assert.equal(invalid.dateTime, draft.dateTime);
+  assert.throws(() => eventPayload(invalid, "abc123"), /duration/);
+  assert.equal(updateDraft(invalid, "duration", 0).dateTime, "2026-12-22T20:40");
 });

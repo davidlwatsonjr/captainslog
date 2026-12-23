@@ -17,6 +17,8 @@ export type Draft = {
   calendarNameLookup?: boolean;
   dateTime: string;
   dateTimeInstant?: number;
+  // Only automatic drafts have a fixed completion instant (form-open time).
+  automaticEndInstant?: number;
   duration: number;
   location: string;
   notes: string;
@@ -100,21 +102,45 @@ export function initialDraft(
     title = plainText(params.get("entry") ?? "", 200);
   const shortcut = shortcuts.find((s) => s.id === params.get("shortcut"));
   const rawDuration = params.get("duration");
-  const duration = rawDuration !== null && rawDuration.trim() !== "" ? Number(rawDuration) : NaN;
+  const requestedDuration = rawDuration !== null && rawDuration.trim() !== "" ? Number(rawDuration) : NaN;
+  const duration = Number.isFinite(requestedDuration) ? Math.max(0, Math.min(10080, Math.trunc(requestedDuration))) : shortcut?.defaultDurationMinutes ?? 0;
   const rawOffset = params.get("offset");
   const offset = rawOffset !== null && rawOffset.trim() !== "" ? Number(rawOffset) : NaN;
-  const offsetMinutes = Number.isFinite(offset)
+  // A valid URL offset (including zero) is explicit. Saved zero is the
+  // shortcut editor's default, so only nonzero preset offsets are explicit.
+  const presetOffset = shortcut?.defaultOffsetMinutes ?? 0;
+  const explicitOffset = Number.isFinite(offset)
     ? Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.trunc(offset)))
-    : shortcut?.defaultOffsetMinutes ?? 0;
-  const start = new Date(Math.floor(now.getTime() / 60_000) * 60_000 + offsetMinutes * 60_000);
+    : presetOffset || undefined;
+  const openedAt = Math.floor(now.getTime() / 60_000) * 60_000;
+  const start = new Date(openedAt + (explicitOffset ?? -duration) * 60_000);
   return {
     title,
     calendarId: params.has("calendar") ? plainText(params.get("calendar") ?? "", 1024) : shortcut?.calendarId || settings.defaultCalendarId || "primary",
     calendarNameLookup: params.has("calendar"),
-    duration: Number.isFinite(duration) ? Math.max(0, Math.min(10080, Math.trunc(duration))) : shortcut?.defaultDurationMinutes ?? 0,
+    duration,
     dateTime: localInput(start),
     dateTimeInstant: start.getTime(),
+    ...(explicitOffset === undefined ? { automaticEndInstant: openedAt } : {}),
     location: plainText(params.get("location") ?? "", LOCATION_LIMIT),
     notes: plainText(params.get("notes") ?? "", NOTES_LIMIT),
   };
+}
+
+// All form edits share the same transition, including the draft saved for
+// OAuth reconnect and auto-log review. Legacy drafts without an anchor keep
+// their resolved start time rather than being recalculated after an upgrade.
+export function updateDraft<K extends keyof Draft>(draft: Draft, key: K, value: Draft[K]): Draft {
+  const next = { ...draft, [key]: value };
+  if (key === "calendarId") next.calendarNameLookup = false;
+  if (key === "dateTime") {
+    next.dateTimeInstant = undefined;
+    next.automaticEndInstant = undefined;
+  } else if (key === "duration" && next.automaticEndInstant !== undefined &&
+      Number.isSafeInteger(next.duration) && next.duration >= 0 && next.duration <= 10080) {
+    const start = new Date(next.automaticEndInstant - next.duration * 60_000);
+    next.dateTime = localInput(start);
+    next.dateTimeInstant = start.getTime();
+  }
+  return next;
 }

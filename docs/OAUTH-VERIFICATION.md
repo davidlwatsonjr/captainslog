@@ -1,6 +1,6 @@
 # OAuth verification submission
 
-Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials prepared; owner reports successful production authorization following the secret correction. The unlisted three-minute demo exists, but its content could not be independently reviewed because playback stalled. Google Cloud Console unavailable to agent (HTTP 403). Not submitted or approved.
+Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials prepared; owner reports successful production authorization following the secret correction. The unlisted three-minute demo exists, but its content could not be independently reviewed because playback stalled. Google Cloud Console unavailable to agent (HTTP 403). Owner submitted the logging-only verification materials; approval remains pending.
 
 ## Branding and audience (owner)
 - [Branding](https://console.cloud.google.com/auth/branding?project=davidlwatsonjr-captainslog): Captain's Log; support/notification mailbox confirmed receiving mail; [existing square logo](https://captainslog.davidlwatsonjr.com/icon-512.png) (download PNG, then upload); homepage https://captainslog.davidlwatsonjr.com/; privacy URL https://captainslog.davidlwatsonjr.com/privacy/; authorized domain davidlwatsonjr.com. Verify domain in Search Console as project owner/editor. Confirm all registered callback/origin domains satisfy Google ownership requirements; if the Google-hosted run.app callback is rejected, configure a verified custom API domain and update both callback URL and deployment before submitting. Do not change the Firebase-managed client.
@@ -11,9 +11,9 @@ Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials 
 **calendar.calendarlist.readonly** — Captain's Log needs to display the names and identifiers of the signed-in user's writable calendars so they can choose a default, configure shortcuts and select the destination of a new log. The list is filtered to writer/owner access. The app does not read historical events or unrelated calendar settings.
 **calendar.events** — Users explicitly submit timestamped event titles, optional notes/location and durations to a selected writable Google Calendar. This scope supports insertion on owned and shared writable calendars and retrieval of a single event by its generated ID only to confirm an uncertain retry. The app does not list, alter or delete existing calendar events. The narrower events.owned scope cannot support shared writable calendars, and app.created would require the app to create dedicated calendars.
 
-## Revised justifications for Daily Review (owner update required before release)
+## Revised justifications for Daily Review (owner follow-up pending)
 
-These explanations supersede the previous submission only when the Review release is approved. The scope strings are unchanged. Coordinate the updated app-purpose disclosure and demo with Google while the verification review is pending.
+Owner approved production testing of Review on December 22, including the revised privacy disclosure, and accepted the verification risk. These proposed explanations have not been submitted by the agent. The scope strings are unchanged; monitor the existing Google verification review and coordinate the revised app-purpose disclosure and demo as appropriate before public launch.
 
 **calendar.calendarlist.readonly** — Captain’s Log uses calendar names and IDs to populate the logging destination, shortcut and default calendar selectors (writer or owner access) and the daily Review selector (reader or higher). It does not retrieve unrelated calendar settings.
 

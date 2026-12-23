@@ -35,8 +35,8 @@
         <p>
           Captain’s Log uses Google or email-link sign-in to identify your
           account, Firestore to store your logging preferences and shortcut
-          presets, and Google Calendar to list writable calendars and create
-          events you submit. Calendar access is authorized separately; refresh
+          presets, and Google Calendar to list readable calendars, display events on the day
+          you choose, and create events you submit to writable calendars. Calendar access is authorized separately; refresh
           credentials stay encrypted on the server and are used to obtain
           short-lived access tokens. We do not copy calendar event history into
           Firestore.
@@ -48,7 +48,7 @@
           stop Calendar access. Signing out ends the app session.
         </p>
         <p>
-          We use Google user data only to provide the logging features you
+          We use Google user data only to provide the logging and review features you
           request. We do not sell it, use it for advertising, or transfer it
           for unrelated purposes. Our use and transfer of information received
           from Google APIs adheres to the Google API Services User Data Policy,
@@ -58,9 +58,12 @@
           Firebase and Google Cloud process account information (including your
           email, account ID, and Google profile name and photo when available),
           calendar selections and shortcut presets to operate the service.
-          Calendar names and IDs are retrieved to show writable calendars.
-          We read an individual event only to confirm an uncertain retry;
-          we do not retrieve Calendar history. A reconnect draft is temporarily
+          Calendar names and IDs are retrieved to show writable calendars for logging
+          and readable calendars for review. We read events for the selected day
+          (including their titles, dates, times, locations, descriptions and event
+          links) to display your log, and read individual events to confirm uncertain
+          retries. Recently reviewed events may be held temporarily in browser memory
+          while Review is open; they are not stored in Firestore or browser storage. A reconnect draft is temporarily
           kept in your browser; an email sign-in address may be kept until
           sign-in completes. Cloud infrastructure may retain diagnostic request
           metadata under its logging retention settings.

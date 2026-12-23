@@ -16,6 +16,9 @@ Captain's Log provides a single-purpose, mobile-first form that creates calendar
 7. As a user, my unsent draft survives re-consent in the same tab. Confirmed writes display title, calendar, time and Google Calendar link, plus Log Another and Home; no false success on errors.
 8. As a user, mobile/desktop layouts, keyboard navigation/focus, app icons, bookmarks and install behavior work across expected devices. Log entry focuses Title when empty, Notes when prefilled. Direct URLs rewrite correctly.
 
+9. As a user, I can browse events from any readable calendar in daily Review, starting today and using my configured logging calendar when available. Previous/next, date selection and Today navigate the local civil day, including DST; the list expands recurring events and preserves chronological order, includes all-day/overlapping events and presents loading, empty, retry and reconnect states.
+10. As a user, I can select a log entry to open a keyboard-accessible read-only dialog with title, full date, time range, elapsed duration, location, complete notes with safe formatting, and an optional Google Calendar link. Closing it returns focus to the selected entry. Review keeps a bounded temporary memory cache only while open.
+
 ## Implementation decisions
 - GitHub Pages SPA (404.html route fallback); Firebase Google and email-link sign-in; native Firestore owner-only data with backend connection/state collections denied to client.
 - Cloud Run Node 24 API authenticates Firebase bearer tokens; separate Google code flow obtains encrypted refresh token once, refreshes access server-side; Calendar API requests use server access tokens and never expose them to browser.
@@ -30,7 +33,7 @@ Captain's Log provides a single-purpose, mobile-first form that creates calendar
 - No live data changes without an explicit user test; use a dedicated test calendar and two tester identities.
 
 ## Out of scope
-Offline event queue, viewing/editing past calendar events, automatic calendar creation, multi-provider integration, sharing, monetization, native Android widgets, analytics and shared portfolio SSO.
+Offline event queue, editing/deleting past calendar events, automatic calendar creation, multi-provider integration, sharing, monetization, native Android widgets, analytics and shared portfolio SSO.
 
 ## Deployment adjustment
 GitHub Pages serves the custom domain; the Cloud Run API is deployed from source using WIF. App authentication and Calendar account authorization are independent (see ADR 0002).

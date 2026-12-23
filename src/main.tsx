@@ -54,6 +54,9 @@ function Header({ user }: { user: User | null }) {
             <NavLink to="/log" aria-label="Log event" className="nav-action">
               <Icon name="plus" /> <span>Log</span>
             </NavLink>
+            <NavLink to="/review" aria-label="Review daily log" className="nav-action">
+              <Icon name="calendar" /> <span>Review</span>
+            </NavLink>
             <NavLink to="/settings" aria-label="Settings" className="nav-action">
               {user.photoURL ? (
                 <img

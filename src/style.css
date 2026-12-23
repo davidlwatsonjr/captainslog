@@ -241,3 +241,42 @@ footer a { display: inline-flex; min-height: 44px; align-items: center; color: v
   .pills button[aria-pressed="true"], .nav-action[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -3px; }
   .primary, .secondary, .danger-button { border: 1px solid ButtonText; }
 }
+
+.review-controls { display: grid; gap: 14px; }
+.review-day-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px auto; align-items: center; gap: 6px; }
+.review-day-row .secondary { padding: 8px; }
+.review-date input { margin: 0; padding: 8px; }
+.review-today { font-size: 14px; }
+.review-list-heading { margin-top: 18px; }
+.review-list-heading .quiet { gap: 5px; }
+.review-list-heading .icon { width: 16px; height: 16px; }
+.review-list { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.review-entry { width: 100%; text-align: left; }
+.review-location { display: flex; align-items: center; gap: 4px; }
+.review-location .icon { width: 14px; height: 14px; }
+.review-state { min-height: 170px; }
+.review-dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; color: var(--text); }
+.review-dialog::backdrop { background: #07172099; }
+.review-detail-heading { align-items: flex-start; }
+.review-detail-heading h2 { font-size: 24px; margin: 8px 0; min-width: 0; }
+.review-detail-heading button { flex: 0 0 44px; }
+.review-detail-meta { display: grid; gap: 12px; margin: 8px 0 20px; }
+.review-detail-meta dt { color: var(--muted); font-size: 13px; font-weight: 650; }
+.review-detail-meta dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.review-notes { border-top: 1px solid var(--border); padding-top: 16px; }
+.review-notes h3 { font-size: 15px; font-weight: 730; margin: 0 0 8px; }
+.review-note-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.review-note-text :where(ul, ol) { padding-inline-start: 24px; }
+.review-note-text ul { list-style: disc; }
+.review-note-text ol { list-style: decimal; }
+.review-note-text pre { white-space: pre-wrap; }
+.review-note-text blockquote { border-left: 3px solid var(--border); padding-left: 10px; }
+.review-dialog > .quiet { margin-top: 10px; }
+body:has(.review-dialog[open]) { overflow: hidden; }
+@media (max-width: 370px) {
+  .header-inner { padding-inline: max(10px, env(safe-area-inset-left)); gap: 4px; }
+  .brand img { width: 32px; height: 32px; }
+  nav { gap: 2px; }
+  .review-day-row { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .review-today { grid-column: 1 / -1; }
+}

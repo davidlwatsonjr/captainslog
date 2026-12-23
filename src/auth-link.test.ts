@@ -13,3 +13,6 @@ test("email-link return preserves all logging parameters including explicit conf
   assert.equal(cleanAuthPath("https://example.com/log?entry=Walk&duration=15&offset=-120&location=Home&notes=Hi&calendar=primary&confirm=true&mode=signIn&oobCode=code"),
     "/log?entry=Walk&duration=15&offset=-120&location=Home&notes=Hi&calendar=primary&confirm=true");
 });
+test("email-link return preserves the daily review date", () => {
+  assert.equal(cleanAuthPath("https://example.com/review?day=2026-12-22&mode=signIn&oobCode=code"), "/review?day=2026-12-22");
+});

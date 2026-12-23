@@ -13,7 +13,7 @@ export function cleanAuthPath(href: string) {
   ])
     url.searchParams.delete(key);
   return (
-    (["/", "/log", "/settings", "/privacy"].includes(url.pathname)
+    (["/", "/log", "/review", "/settings", "/privacy"].includes(url.pathname)
       ? url.pathname
       : "/") + url.search
   );

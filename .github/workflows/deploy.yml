@@ -87,6 +87,10 @@ jobs:
           jq -e '.ok == true' /tmp/health
           status="$(curl --silent --show-error --output /tmp/auth --dump-header /tmp/headers --write-out '%{http_code}' -H "Origin: $app_origin" "$api_origin/api/calendars")"
           test "$status" = 401
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$api_origin/api/review/calendars")"
+          test "$status" = 401
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$api_origin/api/review/events")"
+          test "$status" = 401
           status="$(curl --silent --show-error --output /tmp/delete-auth --write-out '%{http_code}' -X DELETE "$api_origin/api/account")"
           test "$status" = 401
           status="$(curl --silent --show-error --output /dev/null --dump-header /tmp/oauth-callback-headers --write-out '%{http_code}' "$api_origin/api/oauth/callback")"

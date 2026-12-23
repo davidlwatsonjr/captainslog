@@ -5,5 +5,7 @@
 - **Shortcut:** A reusable preset with a title, optional default duration, signed default time offset, and optional calendar override.
 - **Default calendar:** The user's preferred writable calendar, falling back to their primary calendar.
 - **Instant log:** A log entry without a specified duration.
-- **Calendar connection:** The user's authorization for Captain's Log to access writable Google Calendars and create events; independent of being signed in.
+- **Calendar connection:** The user's authorization for Captain's Log to access readable Google Calendars for review and writable calendars for creating events; independent of being signed in.
 - **Draft:** An unsent log entry.
+
+- **Daily review:** A read-only view of Calendar events overlapping a selected local day.

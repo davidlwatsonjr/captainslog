@@ -39,6 +39,7 @@ import {
 } from "./domain";
 import { shouldArmAuto, autoLogDecision } from "./auto-intent";
 import { Icon } from "./icons";
+import DailyReview from "./review";
 const db = app ? getFirestore(app) : null;
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -927,6 +928,7 @@ export default function SignedIn({ user }: { user: User }) {
           />
         }
       />
+      <Route path="/review" element={<DailyReview settings={p.settings} />} />
       <Route
         path="/settings"
         element={<Preferences user={user} settings={p.settings} />}

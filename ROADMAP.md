@@ -1,6 +1,6 @@
 # Captain's Log roadmap and handoff
 
-Updated 2026-12-22 · target: public v1 · Captain’s Log confirmed.
+Updated 2026-12-23 · target: public v1 · Captain’s Log confirmed.
 
 ## Current baseline
 - Implemented, locally verified: React/TypeScript/Tailwind build; instant/timed event serialization, shortcut link resolution and UID-bound encryption tests; separate client/server lockfiles; CI workflow.
@@ -27,6 +27,8 @@ Dedicated Review route, readable calendar selector, local-day navigation, pagina
 
 ## Phase 5 — Further iteration
 - Completed-activity timing: automatic start = form-open minute minus duration; duration edits preserve the completion anchor until a valid offset or manual start locks the start. Saved shortcut zero is automatic; nonzero offsets and explicit URL zero remain fixed. Preserves draft timing through OAuth return and retry. No new controls, schema, API, scopes or infrastructure; existing shortcut help text corrected. 55 frontend/API tests and production build passed; [PR #2 CI](https://github.com/davidlwatsonjr/captainslog/actions/runs/51221486950) and [production workflow 51221638256](https://github.com/davidlwatsonjr/captainslog/actions/runs/51221638256) succeeded. Live version.json matched deployed commit `d6ea0ba63203a5adf1f4b32feefe006f419a92db`; homepage and SPA deep-link shells served, API health and workflow anonymous denial checks passed. Signed-in desktop/Android acceptance pending.
+
+- UI polish: sticky app navigation across all routes; zero-valued log duration, shortcut duration and shortcut offset are ready for typing on focus, with blank input treated as zero.
 
 Measure launch tap count and cold-load speed; simplify only based on feedback. Offline logging, analytics, editing history, sharing and integrations remain deferred.
 

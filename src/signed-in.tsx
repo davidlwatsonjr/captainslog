@@ -41,6 +41,7 @@ import {
 import { shouldArmAuto, autoLogDecision } from "./auto-intent";
 import { Icon } from "./icons";
 import DailyReview from "./review";
+import MinutesInput from "./minutes-input";
 const db = app ? getFirestore(app) : null;
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -301,23 +302,20 @@ function ShortcutForm({
         <div className="shortcut-time">
         <label>
           Default duration (minutes)
-          <input
-            type="number"
+          <MinutesInput
             min={0}
             max={10080}
             value={duration}
-            onChange={(e) => setDuration(Number(e.target.value))}
+            onChange={setDuration}
           />
         </label>
         <label>
           Time offset (minutes)
-          <input
-            type="number"
+          <MinutesInput
             min={-OFFSET_LIMIT}
             max={OFFSET_LIMIT}
-            step={1}
             value={offset}
-            onChange={(e) => setOffset(Number(e.target.value))}
+            onChange={setOffset}
           />
           <span className="muted small">Negative = earlier, positive = later, 0 = automatic.</span>
         </label>
@@ -651,14 +649,11 @@ function Log({
         </label>
         <label>
           Duration (minutes)
-          <input
-            required
-            type="number"
-            inputMode="numeric"
+          <MinutesInput
             min={0}
             max={10080}
             value={draft.duration}
-            onChange={(e) => update("duration", e.target.valueAsNumber || 0)}
+            onChange={(value) => update("duration", value)}
           />
         </label>
         </div>

@@ -28,4 +28,6 @@
 - [ ] Visual release check: desktop/mobile landing and privacy, signed-in dashboard (empty/populated), shortcut editor, log form (manual/auto/reconnect/error), receipt, settings (connection/deletion) in light and dark; keyboard, long titles, zoom/reflow, native controls and installed app.
 
 - [ ] Daily review: PR CI and deploy smoke tests; open /review directly and after email sign-in/OAuth reconnect. Confirm readable shared calendars, default/fallback, DST/day navigation, recurring/all-day/multi-day entries, location, formatting, safe link, close/Escape/focus and 320px desktop/mobile light/dark. Confirm cache reuse, refresh, empty/error/reconnect states, account switch and no Calendar writes during review.
-- [ ] Before releasing daily review, approve revised privacy wording and coordinate the pending Google verification submission (updated scope explanations and demonstration of Review). No new scope or infrastructure changes required.
+- [x] Owner approved Daily Review production testing and revised privacy wording, accepting the pending verification risk. No new scopes or infrastructure changes.
+- [ ] Monitor Google verification and coordinate revised explanations and updated Review demo as needed before public launch.
+- [ ] Verify automatic start on default/query/shortcut duration, duration changes before and after manually setting start, explicit offset=0 and nonzero offsets, saved zero offset, midnight/DST, OAuth reconnect and retry. No UI layout changes.

@@ -25,6 +25,7 @@ import { auth, app, api, connect, ApiError } from "./firebase";
 import {
   defaultSettings,
   initialDraft,
+  updateDraft,
   shortcutLink,
   eventPayload,
   OFFSET_LIMIT,
@@ -318,7 +319,7 @@ function ShortcutForm({
             value={offset}
             onChange={(e) => setOffset(Number(e.target.value))}
           />
-          <span className="muted small">Negative = earlier, positive = later, 0 = now.</span>
+          <span className="muted small">Negative = earlier, positive = later, 0 = automatic.</span>
         </label>
         </div>
         <label>
@@ -426,14 +427,13 @@ function Log({
     removeSaved(user.uid);
   }
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
-    const patch = { [key]: value, ...(key === "calendarId" ? {calendarNameLookup: false} : {}), ...(key === "dateTime" ? {dateTimeInstant: undefined} : {}) };
-    const next = { ...draft, ...patch };
+    const next = updateDraft(draft, key, value);
     if (armed) reviewInstead(next);
     if (attempt.current) {
       attempt.current = false;
       setEventId(crypto.randomUUID().replaceAll("-", ""));
     }
-    setDraft((d) => ({ ...d, ...patch }));
+    setDraft((d) => updateDraft(d, key, value));
   };
   function gps() {
     const generation = ++locationGeneration.current;

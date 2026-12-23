@@ -58,7 +58,7 @@ The API computes no calendar history mirror: it reads the requested local-midnig
 
 ## Visual design
 
-The interface uses system fonts, the existing Captain’s Log logo, a responsive navy/teal design, native form controls and locally defined lightweight icons. Light/dark modes follow the device; keyboard focus and reduced-motion preferences are respected. The theme regression test checks WCAG AA text and control-boundary contrast. The footer links to [David Watson’s portfolio](https://davidlwatsonjr.com/), matching the other apps; the outbound link suppresses the referrer.
+The interface uses system fonts, the existing Captain’s Log logo, a responsive navy/teal design, native form controls and locally defined lightweight icons. Light/dark modes follow the device; keyboard focus and reduced-motion preferences are respected. All calendar pickers use one shared native-select treatment: a theme-aware decorative chevron, consistent control insets, reserved space for long selections and the platform arrow in forced-colors mode. Native keyboard, touch and assistive-technology behavior is preserved. The theme regression test checks WCAG AA text, control-boundary, interaction-state and focus-indicator contrast. The footer links to [David Watson’s portfolio](https://davidlwatsonjr.com/), matching the other apps; the outbound link suppresses the referrer.
 
 ## OAuth troubleshooting
 

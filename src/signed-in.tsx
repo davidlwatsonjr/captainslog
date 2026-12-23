@@ -41,6 +41,7 @@ import {
 } from "./domain";
 import { armShortcutIntent, shouldArmAuto, autoLogDecision } from "./auto-intent";
 import { Icon } from "./icons";
+import SelectField from "./select-field";
 import DailyReview from "./review";
 import MinutesInput from "./minutes-input";
 const db = app ? getFirestore(app) : null;
@@ -331,7 +332,7 @@ function ShortcutForm({
         </div>
         <label>
           Calendar override
-          <select
+          <SelectField
             value={calendarId}
             onChange={(e) => setCalendarId(e.target.value)}
           >
@@ -340,7 +341,7 @@ function ShortcutForm({
               <option value={calendarId}>Saved calendar</option>
             )}
             <CalendarOptions items={c.calendars} />
-          </select>
+          </SelectField>
         </label>
         <label className="toggle">
           <input type="checkbox" checked={autoLog} onChange={e => setAutoLog(e.target.checked)} />
@@ -617,14 +618,14 @@ function Log({
         </label>
         <label>
           Calendar
-          <select
+          <SelectField
             value={selectedCalendar ?? ""}
             onChange={(e) => update("calendarId", e.target.value)}
             disabled={c.busy || !!c.error}
           >
             {!selectedCalendar && <option value="">Choose a writable calendar</option>}
             <CalendarOptions items={c.calendars} />
-          </select>
+          </SelectField>
         </label>
         {c.busy && <p className="muted small inline-status" role="status"><span className="spinner" aria-hidden="true" /> Loading calendars…</p>}
         {c.error && (
@@ -829,7 +830,7 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
         <h2>Logging preferences</h2>
         <label>
           Default calendar
-          <select
+          <SelectField
             value={settings.defaultCalendarId || "primary"}
             disabled={saving || c.busy || !!c.error}
             onChange={(e) =>
@@ -846,7 +847,7 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
               </option>
             )}
             <CalendarOptions items={c.calendars} />
-          </select>
+          </SelectField>
         </label>
         <label className="toggle">
           <input

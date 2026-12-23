@@ -38,7 +38,7 @@ import {
   type Draft,
   type Calendar,
 } from "./domain";
-import { shouldArmAuto, autoLogDecision } from "./auto-intent";
+import { armShortcutIntent, shouldArmAuto, autoLogDecision } from "./auto-intent";
 import { Icon } from "./icons";
 import DailyReview from "./review";
 import MinutesInput from "./minutes-input";
@@ -127,6 +127,7 @@ function CalendarOptions({ items }: { items: Calendar[] }) {
   );
 }
 function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
+  const navigate = useNavigate();
   const [editing, setEditing] = useState<Shortcut | null | undefined>(
       undefined,
     ),
@@ -177,7 +178,14 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
         <div className="shortcut-list">
           {shortcuts.map((s) => (
             <article className="shortcut" key={s.id}>
-              <Link to={shortcutLink(s)} className="shortcut-title">
+              <Link to={shortcutLink(s)} className="shortcut-title" onClick={e => {
+                if (!s.autoLog || !e.nativeEvent.isTrusted || e.defaultPrevented ||
+                    e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+                    window.top !== window.self || document.visibilityState !== "visible") return;
+                e.preventDefault();
+                const token = armShortcutIntent(user.uid, s);
+                navigate(shortcutLink(s), { state: { autoIntent: token } });
+              }}>
                 <span className="shortcut-main"><strong>{s.title}</strong>
                 <small>{s.defaultDurationMinutes || 0} min{s.defaultOffsetMinutes ? " · " + (s.defaultOffsetMinutes > 0 ? "+" : "") + s.defaultOffsetMinutes + " min offset" : ""} · {s.autoLog ? "Auto-log" : "Tap to log"}</small></span>
                 <Icon name={s.autoLog ? "bolt" : "arrow"} className="icon shortcut-arrow" />
@@ -335,9 +343,9 @@ function ShortcutForm({
         </label>
         <label className="toggle">
           <input type="checkbox" checked={autoLog} onChange={e => setAutoLog(e.target.checked)} />
-          Auto-log without confirmation
+          Auto-log when selected in the app
         </label>
-        <p className="muted small toggle-help">Opening this shortcut records the event immediately. Use auto-log links only in trusted bookmarks.</p>
+        <p className="muted small toggle-help">Selecting this shortcut on your dashboard logs immediately when Calendar is connected. Copied links, installed shortcuts and reconnection always open a draft for review.</p>
         {c.error && (
           <p className="muted small">
             Calendar list unavailable. You can save without an override.
@@ -372,8 +380,8 @@ function Log({
   const params = new URLSearchParams(route.search);
   const returned = params.has("oauth");
   type Receipt = { htmlLink?: string; summary: string; calendar: string; dateTime: string };
-  type Resume = { draft: Draft; id: string; auto?: boolean; manifestSearch?: string };
-  type LogState = { uid: string; logKey: string; pending?: Resume; receipt?: Receipt; manifestSearch?: string };
+  type Resume = { draft: Draft; id: string; manifestSearch?: string };
+  type LogState = { autoIntent?: string; uid: string; logKey: string; pending?: Resume; receipt?: Receipt; manifestSearch?: string };
   const history = route.state as LogState | null;
   const ownedHistory = history?.uid === user.uid ? history : null;
   const [restored] = useState<Resume | null>(() => {
@@ -391,11 +399,9 @@ function Log({
     [saving, setSaving] = useState(false),
     [success, setSuccess] = useState<Receipt | null>(ownedHistory?.receipt ?? null),
     [connecting, setConnecting] = useState(false);
-  const externalReferrer = document.referrer && new URL(document.referrer).origin !== window.location.origin;
   const [armed, setArmed] = useState(() => shouldArmAuto({
-    search: route.search, consumed: !!ownedHistory, topLevel: window.top === window.self,
-    trustedSource: !externalReferrer || navigationType === "PUSH" || route.state?.emailContinuation === true,
-    savedAuto: restored?.auto === true,
+    search: route.search, uid: user.uid, token: history?.autoIntent, consumed: !!ownedHistory || !!restored,
+    topLevel: window.top === window.self, navigationType, shortcuts,
   }));
   const [gpsReady, setGpsReady] = useState(!settings.autoCaptureLocation || params.has("location") || !!restored || !!success);
   const [visible, setVisible] = useState(document.visibilityState === "visible");
@@ -412,7 +418,6 @@ function Log({
   const manifestParams = new URLSearchParams();
   if (params.has("entry") && !["duration", "offset", "location", "notes", "calendar"].some(k => params.has(k))) {
     for (const k of ["entry", "shortcut"]) if (params.has(k)) manifestParams.set(k, params.get(k)!);
-    if (params.getAll("confirm").length === 1 && params.get("confirm") === "true") manifestParams.set("confirm", "true");
   }
   const manifestSearch = restored?.manifestSearch ?? ownedHistory?.manifestSearch ??
     (manifestParams.size ? "?" + manifestParams : undefined);
@@ -421,7 +426,7 @@ function Log({
   }
   function reviewInstead(nextDraft = draft) {
     setArmed(false);
-    saveHistory({ pending: { draft: nextDraft, id: eventId, auto: false, manifestSearch } });
+    saveHistory({ pending: { draft: nextDraft, id: eventId, manifestSearch } });
     removeSaved(user.uid);
   }
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
@@ -478,10 +483,10 @@ function Log({
     setError("");
     try {
       sessionStorage.setItem(draftKey(user.uid), JSON.stringify({
-        draft, id: eventId, auto: armed && !autoStarted.current && (!params.has("shortcut") || shortcuts.some(s => s.id === params.get("shortcut"))), manifestSearch,
+        draft, id: eventId, manifestSearch,
       }));
       // Consume the original link before leaving; Back must not auto-log it.
-      saveHistory({ pending: { draft, id: eventId, auto: false, manifestSearch } });
+      saveHistory({ pending: { draft, id: eventId, manifestSearch } });
       setArmed(false);
       // Do not send free-form query contents through OAuth state or callback URLs.
       await connect("/log");
@@ -504,7 +509,7 @@ function Log({
     // Replace this history entry before the write; a reload can recover the
     // exact draft and event ID, but must never automatically send it again.
     try {
-      saveHistory({ pending: { draft: current, id: eventId, auto: false, manifestSearch } });
+      saveHistory({ pending: { draft: current, id: eventId, manifestSearch } });
       const event = eventPayload(current, eventId),
         result = await api<{ htmlLink?: string; summary: string }>(
           "events", "POST", { calendarId: current.calendarId, event },
@@ -532,7 +537,7 @@ function Log({
     const decision = autoLogDecision({
       armed, started: autoStarted.current, success: !!success, busy: c.busy, visible,
       error: !!c.error, needsConnect: c.needsConnect, selectedCalendar: !!selectedCalendar,
-      validShortcut: !params.has("shortcut") || shortcuts.some(s => s.id === params.get("shortcut")),
+      validShortcut: shortcuts.some(s => s.autoLog === true && s.id === params.get("shortcut")),
       gpsReady,
     });
     if (decision === "wait") return;
@@ -544,7 +549,7 @@ function Log({
     reviewInstead();
     if (decision === "calendar") setError("Choose a writable calendar before logging.");
     if (decision === "shortcut") setError("This shortcut is unavailable. Review the entry before logging.");
-  }, [armed, c.busy, c.error, c.needsConnect, selectedCalendar, gpsReady, visible, success]);
+  }, [armed, c.busy, c.error, c.needsConnect, selectedCalendar, gpsReady, visible, success, shortcuts]);
   useEffect(() => { if (success) receiptRef.current?.focus(); }, [success]);
   if (success)
     return (

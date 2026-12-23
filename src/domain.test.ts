@@ -39,7 +39,7 @@ test("duration is elapsed minutes and invalid date/time is rejected", () => {
   assert.throws(() => eventPayload({ ...d, duration: -1 }, "abc123"));
   assert.throws(() => eventPayload({ ...d, dateTime: "invalid" }, "abc123"));
 });
-import { shortcutLink, initialDraft, requestsAutoLog, resolveCalendar, updateDraft } from "./domain.ts";
+import { shortcutLink, initialDraft, resolveCalendar, updateDraft } from "./domain.ts";
 test("shortcut link preserves title and identity; defaults are resolved from the signed-in user only", () => {
   const shortcut = {
     id: "a",
@@ -95,10 +95,8 @@ test("query parameters override shortcut and account defaults, with bounded plai
   assert.equal(draft.calendarId, "Work");
   assert.notEqual(draft.dateTime, "2000-01-01");
 });
-test("only explicit confirm=true with a nonblank entry requests automatic logging", () => {
-  assert.equal(requestsAutoLog("?entry=Walk&confirm=true"), true);
-  for (const search of ["?entry=Walk&confirm", "?entry=Walk&confirm=false", "?confirm=true", "?entry=%20&confirm=true", "?entry=Walk&confirm=true&confirm=false"]) assert.equal(requestsAutoLog(search), false);
-  assert.equal(new URL(shortcutLink({id:"a",title:"Walk",order:0,defaultDurationMinutes:0,autoLog:true}), "https://example.com").searchParams.get("confirm"), "true");
+test("copied links from opted-in shortcuts always open a draft", () => {
+  assert.equal(new URL(shortcutLink({id:"a",title:"Walk",order:0,defaultDurationMinutes:0,autoLog:true}), "https://example.com").searchParams.has("confirm"), false);
 });
 test("calendar resolution prefers ID and rejects ambiguous or unknown names", () => {
   const calendars = [{id:"primary",name:"Personal"},{id:"work",name:"Work"},{id:"other",name:"Work"}];

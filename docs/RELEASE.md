@@ -1,5 +1,13 @@
 # Release checklist
 
+## P0 — Active Google verification reconciliation (before public launch)
+- [ ] Existing case/status and contact inbox/spam checked; use existing case or verification email for updated purpose/demo; no duplicate request absent instructions.
+- [ ] Deliberate write intent: arbitrary inbound confirmed links (including no-referrer) require review; opted-in in-app auto-log is deliberately initiated. Implemented locally in PR #4; 56 frontend/API tests passed. Verify no arbitrary-link/hidden/embedded/auth-continuation writes, receipt refresh/back and retry safety live. Reassess external one-tap automation as a distinct authorized design before exposing publicly.
+- [ ] Confirm public Firebase web API key restrictions, rules/abuse controls, exact scopes/branding/domain/redirects/contacts, active TTLs, Cloud Logging controls, and live privacy/onboarding alignment with final behavior.
+- [ ] Record desktop/physical Android authenticated acceptance evidence using dedicated synthetic calendars; confirm selected-day Review is read-only and has no persistent history.
+- [ ] New English demo covers end-to-end exact consent, all relevant API integration paths, writable/readable calendars, logging and Review, disconnect/deletion; verify playback; save exact pack/case/commit privately.
+- [ ] Submit correction for previously submitted logging-only purposes without scope expansion; track acknowledgement, requests and final approval. Verify fresh external grant without warning. Freeze scope/data-use/feature changes until approval except required fixes.
+
 ## Infrastructure
 - [ ] Confirm production name, repo, Firebase/GCP project and unique ID, billing budget, US region.
 - [ ] Enable Auth/Firestore/Pages, Calendar API, Cloud Run, IAM, Secret Manager, Artifact Registry.
@@ -21,7 +29,7 @@
 
 - [ ] Verify custom-domain GitHub Pages settings, HTTPS, 404 deep-link fallback, exact API CORS, Google popup and email-link completion in same and new browser; validate exact Cloud Run callback URI in OAuth client.
 
-- [ ] Exercise manual and confirmed deep links, title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify Auto-log shortcut copy/install (manual and automatic IDs differ); test cross-origin referral/manual review and no notes/location sent to manifest endpoint.
+- [ ] Exercise manual and legacy confirmed deep links (both review-only), title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify deliberate opted-in dashboard shortcut auto-log, copied/installed links open drafts, and no custom notes/location/calendar overrides sent to manifest endpoint.
 
 - [ ] Verify offset links (negative, positive, zero override, malformed, midnight/DST), saved shortcut offset, editable adjusted Date & time, auto-log and reconnect preserving the resolved timestamp.
 
@@ -29,5 +37,5 @@
 
 - [ ] Daily review: PR CI and deploy smoke tests; open /review directly and after email sign-in/OAuth reconnect. Confirm readable shared calendars, default/fallback, DST/day navigation, recurring/all-day/multi-day entries, location, formatting, safe link, close/Escape/focus and 320px desktop/mobile light/dark. Confirm cache reuse, refresh, empty/error/reconnect states, account switch and no Calendar writes during review.
 - [x] Owner approved Daily Review production testing and revised privacy wording, accepting the pending verification risk. No new scopes or infrastructure changes.
-- [ ] Monitor Google verification and coordinate revised explanations and updated Review demo as needed before public launch.
+- [ ] Proactively reconcile the active review with revised explanations and final-build Review demo (P0 above).
 - [ ] Verify automatic start on default/query/shortcut duration, duration changes before and after manually setting start, explicit offset=0 and nonzero offsets, saved zero offset, midnight/DST, OAuth reconnect and retry. No UI layout changes.

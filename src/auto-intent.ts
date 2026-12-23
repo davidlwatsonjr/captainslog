@@ -1,13 +1,26 @@
-import { requestsAutoLog } from "./domain.ts";
+import { shortcutLink, type Shortcut } from "./domain.ts";
 
-// History claims and receipts are account-scoped; never arm them again.
+// A URL or browser history state cannot authorize a write. Only a deliberate
+// dashboard gesture creates a short-lived, one-use, in-memory intent.
+let pending: { token: string; uid: string; search: string; expires: number } | undefined;
+
+export function armShortcutIntent(uid: string, shortcut: Shortcut) {
+  if (shortcut.autoLog !== true) return undefined;
+  const token = crypto.randomUUID();
+  pending = { token, uid, search: shortcutLink(shortcut).slice("/log".length), expires: Date.now() + 30_000 };
+  return token;
+}
+
 export function shouldArmAuto(input: {
-  search: string; consumed: boolean; topLevel: boolean; trustedSource: boolean; savedAuto: boolean;
+  search: string; uid: string; token?: string; consumed: boolean; topLevel: boolean;
+  navigationType: string; shortcuts: Shortcut[];
 }) {
-  if (input.consumed || !input.topLevel) return false;
-  const params = new URLSearchParams(input.search);
-  if (params.has("oauth")) return params.get("oauth") === "connected" && input.savedAuto;
-  return input.trustedSource && requestsAutoLog(input.search);
+  const intent = pending;
+  pending = undefined;
+  if (!intent || input.consumed || !input.topLevel || input.navigationType !== "PUSH" ||
+      intent.expires < Date.now() || input.token !== intent.token || input.uid !== intent.uid ||
+      input.search !== intent.search) return false;
+  return input.shortcuts.some(s => s.autoLog === true && shortcutLink(s).slice("/log".length) === input.search);
 }
 export function autoLogDecision(input: {
   armed: boolean; started: boolean; success: boolean; busy: boolean; visible: boolean;

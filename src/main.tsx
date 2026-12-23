@@ -19,7 +19,6 @@ import {
   savedEmail,
   isEmailLink,
 } from "./firebase";
-import { requestsAutoLog } from "./domain";
 import { cleanAuthPath } from "./auth-link";
 import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
@@ -90,8 +89,7 @@ function Landing({ completing = false }: { completing?: boolean }) {
         A moment worth logging.
       </h1>
       <p className="lede">
-        Keep a timestamped record of everyday life, right in your Google
-        Calendar.
+        Keep a timestamped record of everyday life and review your calendar by day, right in your Google Calendar.
       </p>
       </section>
       <section className="panel sign-in-panel" aria-labelledby="sign-in-heading">
@@ -236,7 +234,6 @@ function App() {
         return;
       }
       for (const k of ["entry", "shortcut"]) if (p.has(k)) q.set(k, p.get(k)!);
-      if (requestsAutoLog("?" + p)) q.set("confirm", "true");
       link.crossOrigin = "anonymous";
       link.href = apiBase + "/api/manifest?" + q;
     } else link.href = "/manifest.json";

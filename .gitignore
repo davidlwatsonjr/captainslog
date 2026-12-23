@@ -8,3 +8,8 @@ firebase-debug.log*
 
 firestore-debug.log*
 ui-debug.log*
+
+visual-report/
+visual-base/
+visual-diff/
+visual-fixture/

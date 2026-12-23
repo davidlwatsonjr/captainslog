@@ -56,3 +56,5 @@ Measure launch tap count and cold-load speed; simplify only based on feedback. O
 - Headless Chromium 390px landing page no horizontal overflow; signed-out direct link preserves query parameter. Owner successfully exercised production; no independent authenticated browser or physical Android test yet.
 
 - GitHub Pages / Cloud Run transition: email link and Google Calendar identity are separate; tested OAuth completion ownership, cross-origin manifest URLs and deep-link cleanup. See ADR 0002.
+
+- Visual acceptance follow-up (test-only): synthetic Daily Review visual and axe gates plus paired PR screenshots, as documented in README. This does not change P0 OAuth verification, auto-log contracts, or authenticated/physical-device acceptance.

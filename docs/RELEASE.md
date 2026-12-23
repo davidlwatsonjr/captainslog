@@ -2,7 +2,7 @@
 
 ## P0 — Active Google verification reconciliation (before public launch)
 - [ ] Existing case/status and contact inbox/spam checked; use existing case or verification email for updated purpose/demo; no duplicate request absent instructions.
-- [ ] Deliberate write intent: arbitrary inbound confirmed links (including no-referrer) require review; opted-in in-app auto-log is deliberately initiated. Verify no arbitrary-link/hidden/embedded/auth-continuation writes, receipt refresh/back and retry safety. Reassess external one-tap automation as a distinct authorized design before exposing publicly.
+- [ ] Deliberate write intent: arbitrary inbound confirmed links (including no-referrer) require review; opted-in in-app auto-log is deliberately initiated. Implemented locally in PR #4; 56 frontend/API tests passed. Verify no arbitrary-link/hidden/embedded/auth-continuation writes, receipt refresh/back and retry safety live. Reassess external one-tap automation as a distinct authorized design before exposing publicly.
 - [ ] Confirm public Firebase web API key restrictions, rules/abuse controls, exact scopes/branding/domain/redirects/contacts, active TTLs, Cloud Logging controls, and live privacy/onboarding alignment with final behavior.
 - [ ] Record desktop/physical Android authenticated acceptance evidence using dedicated synthetic calendars; confirm selected-day Review is read-only and has no persistent history.
 - [ ] New English demo covers end-to-end exact consent, all relevant API integration paths, writable/readable calendars, logging and Review, disconnect/deletion; verify playback; save exact pack/case/commit privately.
@@ -29,7 +29,7 @@
 
 - [ ] Verify custom-domain GitHub Pages settings, HTTPS, 404 deep-link fallback, exact API CORS, Google popup and email-link completion in same and new browser; validate exact Cloud Run callback URI in OAuth client.
 
-- [ ] Exercise manual and confirmed deep links, title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify Auto-log shortcut copy/install (manual and automatic IDs differ); test cross-origin referral/manual review and no notes/location sent to manifest endpoint.
+- [ ] Exercise manual and legacy confirmed deep links (both review-only), title/parameter precedence, invalid/ambiguous calendar, GPS override/timeout, sign-in/reconnect, attempt failure, receipt refresh/back and repeated intentional bookmark launches. Verify deliberate opted-in dashboard shortcut auto-log, copied/installed links open drafts, and no custom notes/location/calendar overrides sent to manifest endpoint.
 
 - [ ] Verify offset links (negative, positive, zero override, malformed, midnight/DST), saved shortcut offset, editable adjusted Date & time, auto-log and reconnect preserving the resolved timestamp.
 

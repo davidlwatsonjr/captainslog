@@ -5,16 +5,16 @@ export function shortcutManifest(entry, shortcut, origin = "", confirm = "") {
   const query = new URLSearchParams();
   if (title) query.set("entry", title);
   if (sid) query.set("shortcut", sid);
-  const auto = !!title && confirm === "true";
-  if (auto) query.set("confirm", "true");
+  // Preserve identity of legacy installs, but all launches require review.
+  const legacyAuto = !!title && confirm === "true";
   const id = createHash("sha256")
-    .update((sid ? "id:" + sid : "title:" + title) + (auto ? ":auto" : ""))
+    .update((sid ? "id:" + sid : "title:" + title) + (legacyAuto ? ":auto" : ""))
     .digest("hex")
     .slice(0, 32);
   return {
     id: origin + "/log-install/" + id,
     name: title
-      ? title.slice(0, 50) + (auto ? " · Auto-log" : " · Captain’s Log")
+      ? title.slice(0, 50) + " · Captain’s Log"
       : "Log event · Captain’s Log",
     short_name: title.slice(0, 24) || "Log event",
     start_url: origin + "/log" + (query.size ? "?" + query : ""),

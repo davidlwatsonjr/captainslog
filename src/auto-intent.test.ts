@@ -1,20 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shouldArmAuto, autoLogDecision } from "./auto-intent.ts";
+import { armShortcutIntent, shouldArmAuto, autoLogDecision } from "./auto-intent.ts";
+import { shortcutLink } from "./domain.ts";
 
-const direct = { search: "?entry=Walk&confirm=true", consumed: false, topLevel: true, trustedSource: true, savedAuto: false };
-test("only new trusted top-level links arm an automatic write; claimed or completed history entries do not", () => {
-  assert.equal(shouldArmAuto(direct), true);
-  assert.equal(shouldArmAuto({...direct, consumed: true}), false);
-  assert.equal(shouldArmAuto({...direct, topLevel: false}), false);
-  assert.equal(shouldArmAuto({...direct, trustedSource: false}), false);
+const shortcut = { id:"abc", title:"Walk", order:0, defaultDurationMinutes:15, autoLog:true };
+const direct = { search: shortcutLink(shortcut).slice("/log".length), uid:"owner", consumed:false, topLevel:true, navigationType:"PUSH", shortcuts:[shortcut] };
+test("arbitrary inbound links, including legacy confirm=true, never arm a write", () => {
+  for (const navigationType of ["POP","PUSH","REPLACE"]) {
+    assert.equal(shouldArmAuto({...direct, navigationType, search:direct.search+"&confirm=true"}),false);
+    assert.equal(shouldArmAuto({...direct, navigationType, token:"forged"}),false);
+  }
+  assert.equal(shouldArmAuto({...direct, search:"?oauth=connected"}),false);
 });
-test("only successful Calendar reconnection resumes an owned saved automatic intent", () => {
-  const returned = {...direct, search:"?oauth=connected", trustedSource:false};
-  assert.equal(shouldArmAuto({...returned,savedAuto:true}), true);
-  assert.equal(shouldArmAuto(returned), false);
-  assert.equal(shouldArmAuto({...returned,search:"?oauth=failed",savedAuto:true}), false);
-  assert.equal(shouldArmAuto({...returned,consumed:true,savedAuto:true}), false);
+test("deliberate opted-in shortcut arms exactly one matching in-app navigation", () => {
+  const token = armShortcutIntent("owner",shortcut);
+  assert.equal(shouldArmAuto({...direct, token}),true);
+  assert.equal(shouldArmAuto({...direct, token}),false);
+  assert.equal(armShortcutIntent("owner",{...shortcut,autoLog:false}),undefined);
+});
+test("intent rejects wrong account, altered/custom URLs, history, ousted shortcut, embedded contexts and OAuth return", () => {
+  for (const patch of [
+    {uid:"other"}, {search:direct.search+"&notes=changed"}, {navigationType:"POP"},
+    {navigationType:"REPLACE"}, {consumed:true}, {topLevel:false}, {shortcuts:[]},
+    {shortcuts:[{...shortcut,autoLog:false}]}, {search:"?oauth=connected"}, {token:"forged"}
+  ]) {
+    const token = armShortcutIntent("owner",shortcut);
+    assert.equal(shouldArmAuto({...direct, token, ...patch}),false);
+    assert.equal(shouldArmAuto({...direct, token}),false);
+  }
 });
 const ready = { armed:true, started:false, success:false, busy:false, visible:true, error:false, needsConnect:false, selectedCalendar:true, validShortcut:true, gpsReady:true };
 test("automatic submission waits for auth, calendars, visibility and GPS; errors or invalid selections require review", () => {

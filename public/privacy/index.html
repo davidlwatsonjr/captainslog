@@ -36,7 +36,10 @@
           Captain’s Log uses Google or email-link sign-in to identify your
           account, Firestore to store your logging preferences and shortcut
           presets, and Google Calendar to list readable calendars, display events on the day
-          you choose, and create events you submit to writable calendars. Calendar access is authorized separately; refresh
+          you choose, and create events you submit to writable calendars. You can opt in to automatic
+          logging by deliberately selecting a saved shortcut on your signed-in dashboard.
+          Links, bookmarks, installed shortcuts and reconnection open a draft for review
+          before any Calendar event is created. Calendar access is authorized separately; refresh
           credentials stay encrypted on the server and are used to obtain
           short-lived access tokens. We do not copy calendar event history into
           Firestore.
@@ -65,8 +68,9 @@
           retries. Recently reviewed events may be held temporarily in browser memory
           while Review is open; they are not stored in Firestore or browser storage. A reconnect draft is temporarily
           kept in your browser; an email sign-in address may be kept until
-          sign-in completes. Cloud infrastructure may retain diagnostic request
-          metadata under its logging retention settings.
+          sign-in completes. A shortcut installation can request a manifest containing the shortcut title and ID;
+          custom notes, location and calendar overrides are not sent to that endpoint.
+          Cloud infrastructure may retain diagnostic request metadata under its logging retention settings.
         </p>
         <p>
           Your preferences and shortcuts are retained until deleted.

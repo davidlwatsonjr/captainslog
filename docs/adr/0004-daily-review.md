@@ -6,4 +6,4 @@ Use the existing authenticated API for `calendarList.list` with reader access an
 
 Review is a dedicated route and entry detail uses a native dialog. Cache only in the mounted Review view (60 seconds, 14 recent calendar/day results), no persistent copies, adjacent prefetch or data logging. Use local civil-day boundaries (not fixed 24 hours), and render notes as safe formatting-only React nodes with an optional validated Google Calendar link.
 
-The revised privacy disclosure is deployed with Review. The previous Google verification submission described a logging-only app; owner accepted the risk for production testing and will monitor verification and coordinate revised justification/demo as needed before public launch.
+The revised privacy disclosure is deployed with Review. The previous Google verification submission described a logging-only app; owner accepted the risk for production testing and will proactively reconcile the active verification case with revised justification/demo before public launch.

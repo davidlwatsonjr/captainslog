@@ -47,6 +47,8 @@ Dedicated Review route, readable calendar selector, local-day navigation, pagina
 
 - UI polish: sticky app navigation across all routes; zero-valued log duration, shortcut duration and shortcut offset are ready for typing on focus, with blank input treated as zero. All 55 local tests and production build passed; Chromium fixture checks at 390px and 1280px verified numeric entry, presets, signed offset, bounds and sticky navigation. PR #3 CI and [production workflow](https://github.com/davidlwatsonjr/captainslog/actions/runs/51256043395) passed. Live homepage returned 200 and version.json matched `c6ea2ec09a53e0c23c0991f14147a386a41bca55`. Signed-in acceptance remains pending.
 
+- Acceptance-blocker visual audit (2026-12-23): standardized native calendar select chevrons, field/button insets, nav targets and safe-area layout, sign-in spacing, review cards and compact date controls, shortcut action alignment, hover/press/focus states and standalone privacy page spacing. Preserved native pickers and all logging/auth/OAuth/API behavior; no runtime dependencies or new data access. Light/dark Chromium fixture review at 320, 390 and 1280px, 56 frontend/API tests and build passed. Confirmed-link unit regressions remain green. CI/deployment and physical Android/authenticated acceptance are tracked separately; verification reconciliation remains P0.
+
 Measure launch tap count and cold-load speed; simplify only based on feedback. Offline logging, analytics, editing history, sharing and integrations remain deferred.
 
 ## Local verification

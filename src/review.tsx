@@ -4,6 +4,7 @@ import { api, ApiError, connect } from "./firebase";
 import type { Calendar, Settings } from "./domain";
 import { createReviewCache, dayBounds, eventDetails, safeCalendarLink, shiftDay, todayKey, type ReviewEvent } from "./review-domain";
 import { Icon } from "./icons";
+import SelectField from "./select-field";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not load your log. Try again.";
 const needsConnect = (error: unknown) => error instanceof ApiError && error.status === 428;
@@ -145,10 +146,10 @@ export default function DailyReview({ settings, service = client }: { settings: 
       <h1>Daily log</h1>
       <section className="panel review-controls" aria-label="Choose calendar and day">
         <label>Calendar
-          <select value={calendarId} disabled={!calendars?.length} onChange={event => { setSelected(event.target.value); setResult(null); setDetail(null); }}>
+          <SelectField value={calendarId} disabled={!calendars?.length} onChange={event => { setSelected(event.target.value); setResult(null); setDetail(null); }}>
             {!calendars?.length && <option value="">{loadingCalendars ? "Loading calendars…" : "No calendars available"}</option>}
             {calendars?.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
-          </select>
+          </SelectField>
         </label>
         <div className="review-day-row">
           <button className="secondary" aria-label="Previous day" onClick={() => chooseDay(shiftDay(day, -1))}><Icon name="back" /></button>

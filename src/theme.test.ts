@@ -21,13 +21,14 @@ test("light and dark visual themes retain readable text and discernible control 
   assert.equal(themes.length, 2);
   for (const theme of themes) {
     const pairs = [
-      ["text", "canvas"], ["text", "surface"], ["text", "field"],
-      ["muted", "canvas"], ["muted", "surface"], ["muted", "field"],
-      ["accent-text", "surface"], ["accent-text", "canvas"], ["accent-text", "accent-soft"],
-      ["danger", "surface"], ["danger", "danger-soft"], ["warning", "warning-soft"], ["success", "success-soft"],
+      ["text", "canvas"], ["text", "surface"], ["text", "field"], ["text", "hover"],
+      ["muted", "canvas"], ["muted", "surface"], ["muted", "field"], ["muted", "hover"],
+      ["accent-text", "surface"], ["accent-text", "canvas"], ["accent-text", "accent-soft"], ["accent-text", "hover"],
+      ["danger", "surface"], ["danger", "danger-soft"], ["warning", "warning-soft"], ["warning", "accent-soft"], ["success", "success-soft"],
     ];
     for (const [fg, bg] of pairs) assert.ok(contrast(theme[fg], theme[bg]) >= 4.5, fg + " on " + bg);
     for (const color of [theme.accent, theme["accent-hover"]]) assert.ok(contrast("#ffffff", color) >= 4.5);
-    for (const surface of ["field", "surface"]) assert.ok(contrast(theme["control-border"], theme[surface]) >= 3, "control boundary on " + surface);
+    for (const surface of ["field", "surface", "hover"]) assert.ok(contrast(theme["control-border"], theme[surface]) >= 3, "control boundary on " + surface);
+    for (const surface of ["canvas", "field", "surface"]) assert.ok(contrast(theme.focus, theme[surface]) >= 3, "focus indicator on " + surface);
   }
 });

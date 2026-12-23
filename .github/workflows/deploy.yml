@@ -21,6 +21,23 @@ jobs:
             package-lock.json
             server/package-lock.json
       - run: npm ci && npm test && npm run build
+      - name: Install Chromium for visual checks
+        run: npx playwright install --with-deps chromium
+      - run: npm run build:visual
+      - run: npm run test:visual
+      - name: Compare candidate against base
+        env:
+          VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/visual-baseline.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-evidence
+          path: |
+            visual-report/
+            visual-base/
+            visual-diff/
+          if-no-files-found: warn
       - run: npm ci && npm test
         working-directory: server
       - uses: actions/setup-java@v4

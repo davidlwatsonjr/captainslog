@@ -1,7 +1,10 @@
 import type { SVGProps, ReactNode } from "react";
 
-type IconName = "plus" | "arrow" | "back" | "copy" | "edit" | "trash" | "user" | "check" | "pin" | "external" | "bolt" | "logout";
+type IconName = "plus" | "arrow" | "back" | "copy" | "edit" | "trash" | "user" | "check" | "pin" | "external" | "bolt" | "logout" | "calendar" | "close" | "refresh";
 const paths: Record<IconName, ReactNode> = {
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h4M7 17h7"/></>,
+  close: <path d="m6 6 12 12M18 6 6 18"/>,
+  refresh: <><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-3L20 9M4 15l2.5 3a7 7 0 0 0 12-3"/></>,
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="m9 18 6-6-6-6" />,
   back: <path d="m15 18-6-6 6-6" />,

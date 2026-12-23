@@ -8,6 +8,7 @@ import { seal, open } from "./crypto.mjs";
 import { shortcutManifest } from "./manifest.mjs";
 import { authorizeCalendar, canComplete, currentCalendarGrant, OAuthFailure, oauthDiagnostic } from "./oauth-flow.mjs";
 import { parseSecrets } from "./secrets.mjs";
+import { listCalendars, listDailyEvents } from "./calendar-review.mjs";
 import { calendarEventBody } from "./calendar-event.mjs";
 import { calendarErrorDiagnostic } from "./calendar-error.mjs";
 import { deleteAccount, recentSignIn } from "./account-deletion.mjs";
@@ -60,7 +61,7 @@ const safePath = (value) => {
   ])
     url.searchParams.delete(field);
   return url.origin === origin &&
-    ["/", "/log", "/settings"].includes(url.pathname)
+    ["/", "/log", "/review", "/settings"].includes(url.pathname)
     ? url.pathname + url.search
     : "/";
 };
@@ -317,11 +318,12 @@ async function calendarRequest(req, res, path, options = {}) {
     return;
   }
   if (!result.ok) {
-    if (result.status === 409) return { conflict: true, token };
+    if (result.status === 409 && options.method === "POST") return { conflict: true, token };
     const diagnostic = calendarErrorDiagnostic(
       result.status, await result.json().catch(() => null),
       options.method === "POST" ? "insert_event" :
-        path.startsWith("users/me/calendarList?") ? "list_calendars" : "get_event",
+        path.startsWith("users/me/calendarList?") ? "list_calendars" :
+          path.includes("/events?") ? "list_events" : "get_event",
     );
     console.warn(JSON.stringify(diagnostic));
     failure(
@@ -332,10 +334,12 @@ async function calendarRequest(req, res, path, options = {}) {
           ? 429
           : result.status === 400
             ? 400
-            : 502,
+            : result.status === 404 ? 404 : 502,
       result.status === 403
-        ? "Calendar access denied. Choose a writable calendar or reconnect."
-        : result.status === 400
+        ? "Calendar access denied. Choose another calendar or reconnect."
+        : result.status === 404
+          ? "Calendar or event not found. Choose another calendar or retry."
+          : result.status === 400
           ? "Google rejected the Calendar request" +
               (diagnostic.reason === "unknown" ? "." : " (" + diagnostic.reason + ").")
           : "Calendar request failed. Try again.",
@@ -345,28 +349,23 @@ async function calendarRequest(req, res, path, options = {}) {
   return result.json();
 }
 app.get("/api/calendars", async (req, res) => {
-  const items = [];
-  let pageToken;
-  do {
-    const query = new URLSearchParams({
-      minAccessRole: "writer",
-      maxResults: "250",
-    });
-    if (pageToken) query.set("pageToken", pageToken);
-    const page = await calendarRequest(
-      req,
-      res,
-      "users/me/calendarList?" + query,
-    );
-    if (!page) return;
-    for (const item of page.items ?? [])
-      items.push({
-        id: item.primary ? "primary" : item.id,
-        name: item.summaryOverride || item.summary || "Untitled calendar",
-      });
-    pageToken = page.nextPageToken;
-  } while (pageToken);
-  res.json(items);
+  const items = await listCalendars(path => calendarRequest(req, res, path), "writer");
+  if (items) res.json(items);
+});
+app.get("/api/review/calendars", async (req, res) => {
+  const items = await listCalendars(path => calendarRequest(req, res, path), "reader");
+  if (items) res.json(items);
+});
+// POST keeps calendar IDs and dates out of infrastructure request URLs.
+// This endpoint only performs Google Calendar GET requests.
+app.post("/api/review/events", async (req, res) => {
+  try {
+    const items = await listDailyEvents(path => calendarRequest(req, res, path), req.body);
+    if (items) res.json(items);
+  } catch (error) {
+    if (error instanceof RangeError) return failure(res, 400, error.message);
+    throw error;
+  }
 });
 app.post("/api/events", async (req, res) => {
   const { calendarId, event } = req.body ?? {};

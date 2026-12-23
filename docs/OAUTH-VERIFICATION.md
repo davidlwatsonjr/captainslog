@@ -7,9 +7,20 @@ Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials 
 - External audience; use authorized test users for demonstration. Complete branding and sensitive-scope verification before public launch. No final compliance attestation without verifying actual behavior.
 - [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog): remove calendar.readonly; retain Google sign-in identity scopes (openid/email/profile, as applicable) and add the two Calendar scopes below.
 
-## Scope justifications (paste into submission)
+## Previously submitted scope justifications (logging-only release)
 **calendar.calendarlist.readonly** — Captain's Log needs to display the names and identifiers of the signed-in user's writable calendars so they can choose a default, configure shortcuts and select the destination of a new log. The list is filtered to writer/owner access. The app does not read historical events or unrelated calendar settings.
 **calendar.events** — Users explicitly submit timestamped event titles, optional notes/location and durations to a selected writable Google Calendar. This scope supports insertion on owned and shared writable calendars and retrieval of a single event by its generated ID only to confirm an uncertain retry. The app does not list, alter or delete existing calendar events. The narrower events.owned scope cannot support shared writable calendars, and app.created would require the app to create dedicated calendars.
+
+## Revised justifications for Daily Review (owner update required before release)
+
+These explanations supersede the previous submission only when the Review release is approved. The scope strings are unchanged. Coordinate the updated app-purpose disclosure and demo with Google while the verification review is pending.
+
+**calendar.calendarlist.readonly** — Captain’s Log uses calendar names and IDs to populate the logging destination, shortcut and default calendar selectors (writer or owner access) and the daily Review selector (reader or higher). It does not retrieve unrelated calendar settings.
+
+**calendar.events** — Users explicitly create timestamped logs in owned and shared writable calendars. The app also lists events in a readable calendar for the specific local day the user selects and shows titles, date/time, location and notes. It retrieves an individual event to confirm an uncertain retry. Review never edits or deletes events; event history is not copied to persistent storage. The narrower events.readonly scope cannot create logs, and events.owned would exclude shared calendars. No new scopes are requested.
+
+- Review the revised privacy policy. Extend the demo to show the calendar/day selectors, previous/next navigation, and full read-only entry notes. Verify with a dedicated test calendar, then submit the revised explanation and updated demonstration to Google or respond to the existing review thread as appropriate.
+- No project/IAM/secret changes or re-consent are expected solely from this feature.
 
 ## Retention and owner tasks
 - Owner ran both TTL commands on December 22; confirm both policies become ACTIVE in the default Firestore database:

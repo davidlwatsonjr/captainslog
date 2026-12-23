@@ -7,7 +7,7 @@ const reasons = new Set([
   "backendError", "internalError", "conditionNotMet", "duplicate",
   "calendarUsageLimitsExceeded", "forbiddenForNonOrganizer", "failedPrecondition",
 ]);
-const operations = new Set(["insert_event", "get_event", "list_calendars"]);
+const operations = new Set(["insert_event", "get_event", "list_calendars", "list_events"]);
 export function calendarErrorDiagnostic(status, payload, operation) {
   const errors = payload?.error?.errors;
   const reason = Array.isArray(errors)

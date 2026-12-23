@@ -1,6 +1,6 @@
 # Captain's Log
 
-Fast, mobile-first timestamped event logging to Google Calendar. React + TypeScript + Vite + Tailwind, GitHub Pages, Firebase Auth/Firestore, and an independent Node.js 24 Cloud Run API.
+Fast, mobile-first timestamped event logging and daily review in Google Calendar. React + TypeScript + Vite + Tailwind, GitHub Pages, Firebase Auth/Firestore, and an independent Node.js 24 Cloud Run API.
 
 ## Status
 
@@ -49,6 +49,12 @@ npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-
 References: [Firebase email link](https://firebase.google.com/docs/auth/web/email-link-auth), [Google popup guidance](https://firebase.google.com/docs/auth/web/redirect-best-practices), [Cloud Run source deployment](https://cloud.google.com/run/docs/deploying-source-code), [Google OAuth code flow](https://developers.google.com/identity/protocols/oauth2/web-server), [OAuth verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
 
 For Google OAuth submission and deletion operations, see [verification guide](docs/OAUTH-VERIFICATION.md).
+
+## Daily review
+
+Review opens at `/review`, defaulting to today and the configured logging calendar (or primary/first readable calendar). Choose a readable calendar, use the date picker or previous/next/Today controls, and select an entry to see its full time, duration, location and notes. The review is read-only and includes existing Calendar events, including recurring instances and all-day entries. Times use the device's local timezone; previous instant logs stored as one-minute Calendar events display their actual one-minute duration.
+
+The API computes no calendar history mirror: it reads the requested local-midnight interval using the existing authenticated Calendar grant. The list is filtered to reader or higher; logging still uses writer or higher. A 14-day-result, 60-second in-memory cache deduplicates requests while the view is open; Refresh reloads calendars and entries. The cache is discarded on leaving Review or changing accounts. No additional OAuth scopes are required.
 
 ## Visual design
 

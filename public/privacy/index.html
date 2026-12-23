@@ -37,9 +37,13 @@
           account, Firestore to store your logging preferences and shortcut
           presets, and Google Calendar to list readable calendars, display events on the day
           you choose, and create events you submit to writable calendars. You can opt in to automatic
-          logging by deliberately selecting a saved shortcut on your signed-in dashboard.
-          Links, bookmarks, installed shortcuts and reconnection open a draft for review
-          before any Calendar event is created. Calendar access is authorized separately; refresh
+          logging by selecting a saved Auto-log shortcut or opening a confirmed URL
+          (confirm=true), including bookmarks and installed shortcuts. If signed in
+          with Calendar connected, an eligible link can create an event without a
+          second confirmation. Detected external referrals, embedded contexts,
+          invalid selections and reconnect drafts require review; background tabs
+          wait for visibility. A website can suppress referrer information, so only
+          open confirmed links you trust. Ordinary links open a draft for review. Calendar access is authorized separately; refresh
           credentials stay encrypted on the server and are used to obtain
           short-lived access tokens. We do not copy calendar event history into
           Firestore.

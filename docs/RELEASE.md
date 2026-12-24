@@ -37,4 +37,5 @@
 - [ ] Proactively reconcile the active review with revised explanations and final-build Review demo (P0 above).
 - [ ] Verify automatic start on default/query/shortcut duration, duration changes before and after manually setting start, explicit offset=0 and nonzero offsets, saved zero offset, midnight/DST, OAuth reconnect and retry. No UI layout changes.
 
-- [ ] Check installed capture on Android using the P1 device checklist in ROADMAP.md. Verify receipt reload returns to an empty form and a failed request retains its original retry ID. Owner reported Android share and QR scanning passed; recheck Notes after keyboard resize, four launcher icons and native NFC writing when a blank tag is available.
+- [ ] Check installed capture on Android using the P1 device checklist in ROADMAP.md. Verify receipt reload returns to an empty form and a failed request retains its original retry ID. Owner accepted Android share, QR scanning, Notes keyboard positioning, visible launcher icons and NFC UI/fallback. Test native NFC writing when a blank tag is available.
+- [ ] In authenticated Review, open an event in Google Calendar, change its notes, return and verify details update without manual refresh. Repeat after deletion; verify selected day/calendar remain unchanged and deleted details close.

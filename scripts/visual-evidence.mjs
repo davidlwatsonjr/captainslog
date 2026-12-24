@@ -37,6 +37,7 @@ await visualAudit(async ({ page, origin, capture }) => {
   const foreground = () => page.evaluate(() => {
     window.dispatchEvent(new Event('focus'));
     document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
   });
   const awayAndReturn = () => page.evaluate(() => {
     const original = Object.getOwnPropertyDescriptor(document, 'visibilityState');
@@ -66,8 +67,12 @@ await visualAudit(async ({ page, origin, capture }) => {
   assert.deepEqual(await counts(), { events: before.events + 1, calendars: before.calendars });
   assert.equal(await calendar.inputValue(), 'shared');
   assert.equal(await page.getByLabel('Date', { exact: true }).inputValue(), '2026-01-15');
-  await foreground(); // duplicate notifications must not start another request
-  assert.equal((await counts()).events, before.events + 1);
+  // Distinct later foreground signals must not be discarded, even if they
+  // follow another return within the previous 750ms cooldown.
+  await page.evaluate(() => { const fixture = window.reviewFixture; fixture.events = [{ ...fixture.events[0], description: 'Rapid return edit' }, fixture.events[1]]; });
+  await foreground();
+  await page.getByText('Rapid return edit', { exact: true }).waitFor();
+  assert.equal((await counts()).events, before.events + 2);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Another Calendar event/ }).waitFor();
   await page.getByRole('button', { name: /Updated in Calendar/ }).click();
@@ -78,7 +83,7 @@ await visualAudit(async ({ page, origin, capture }) => {
   });
   await awayAndReturn();
   await page.getByText('Second edit', { exact: true }).waitFor();
-  assert.equal((await counts()).events, before.events + 2);
+  assert.equal((await counts()).events, before.events + 3);
   await page.evaluate(() => { window.reviewFixture.fail = true; });
   await awayAndReturn();
   await page.getByText('Could not refresh this entry.', { exact: false }).waitFor();
@@ -92,13 +97,13 @@ await visualAudit(async ({ page, origin, capture }) => {
   await page.getByRole('button', { name: /Replacement event/ }).waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.equal(await page.getByRole('button', { name: /Updated in Calendar|Another Calendar event/ }).count(), 0);
-  assert.equal((await counts()).events, before.events + 4);
+  assert.equal((await counts()).events, before.events + 5);
   assert.equal(await calendar.inputValue(), 'shared');
   // An entirely missing lifecycle signal still gets a bounded foreground refresh,
   // but the interval never reads Calendar while hidden.
   await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }));
   await page.clock.fastForward(31_000);
-  assert.equal((await counts()).events, before.events + 4);
+  assert.equal((await counts()).events, before.events + 5);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     const fixture = window.reviewFixture;
@@ -106,7 +111,32 @@ await visualAudit(async ({ page, origin, capture }) => {
   });
   await page.clock.fastForward(31_000);
   await page.getByRole('button', { name: /Fallback refresh/ }).waitFor();
-  assert.equal((await counts()).events, before.events + 5);
+  assert.equal((await counts()).events, before.events + 6);
   await page.evaluate(() => { delete document.visibilityState; });
+
+  // Calendar may return the pre-delete event immediately after the app resumes.
+  // It disappears on a subsequent snapshot even without another lifecycle signal.
+  await page.getByRole('button', { name: /Fallback refresh/ }).click();
+  const beforeDelete = (await counts()).events;
+  await awayAndReturn();
+  await page.waitForFunction(n => window.reviewFixture.calls.length > n, beforeDelete);
+  await page.getByRole('dialog', { name: 'Fallback refresh' }).waitFor();
+  await page.evaluate(() => {
+    const fixture = window.reviewFixture;
+    fixture.events = [{ ...fixture.events[0], id: 'remaining', summary: 'Remaining event' }];
+  });
+  await page.clock.fastForward(4_000);
+  await page.getByRole('button', { name: /Remaining event/ }).waitFor();
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await page.getByRole('button', { name: /Fallback refresh/ }).count(), 0);
+  // Deleting the last entry must also close the modal, not render stale details.
+  await page.getByRole('button', { name: /Remaining event/ }).click();
+  await page.evaluate(() => { window.reviewFixture.events = []; });
+  await foreground();
+  await page.getByText('No entries for this day').waitFor();
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await calendar.inputValue(), 'shared');
+  assert.equal(await page.getByLabel('Date', { exact: true }).inputValue(), '2026-01-15');
+  assert.ok(await page.getByRole('button', { name: 'Refresh' }).evaluate(el => el === document.activeElement));
 
 }, { dist: 'visual-fixture' });

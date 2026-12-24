@@ -483,6 +483,7 @@ function Log({
       const notes = notesRef.current;
       notes.focus({ preventScroll: true });
       notes.setSelectionRange(notes.value.length, notes.value.length);
+      notes.scrollTop = notes.scrollHeight;
       notes.scrollIntoView({ block: "start" });
     } else if (!armed) titleRef.current?.focus();
     if (settings.autoCaptureLocation && !restored && !params.has("location")) gps();

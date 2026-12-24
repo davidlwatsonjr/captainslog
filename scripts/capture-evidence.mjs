@@ -69,6 +69,9 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await page.goForward();
   await title.waitFor();
   assert.equal((await writes()).length, 2);
+  await page.goto(origin + '/log?entry=Field+notes&notes=' + 'Line%0A'.repeat(30));
+  await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+  assert.ok(await notes.evaluate(e => e.scrollTop > 0 && e.scrollHeight - e.clientHeight - e.scrollTop <= 1));
   // Use an actual POST navigation through the narrowly scoped share worker.
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration('/share/'))?.active);
   await page.evaluate(() => {

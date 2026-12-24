@@ -31,15 +31,47 @@
   "shortcuts": [
     {
       "name": "Log event",
-      "url": "/log"
+      "url": "/log",
+      "icons": [
+        {
+          "src": "/shortcut-icons/log.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Shortcuts",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/shortcut-icons/shortcuts.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Daily Review",
-      "url": "/review"
+      "url": "/review",
+      "icons": [
+        {
+          "src": "/shortcut-icons/review.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Settings",
-      "url": "/settings"
+      "url": "/settings",
+      "icons": [
+        {
+          "src": "/shortcut-icons/settings.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "share_target": {

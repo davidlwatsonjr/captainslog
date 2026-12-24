@@ -309,7 +309,8 @@ body:has(.review-dialog[open]) { overflow: hidden; }
   .review-today { grid-column: 1 / -1; }
 }
 
-.log-notes textarea { min-height: 176px; scroll-margin-top: calc(100px + env(safe-area-inset-top)); }
+.log-notes { scroll-margin-top: 8px; }
+.log-notes textarea { min-height: 176px; }
 .receipt-details { display: grid; gap: 4px; font-size: 15px; }
 .receipt-details strong { font-size: 18px; line-height: 1.35; text-wrap: balance; margin-bottom: 5px; }
 .receipt-details .icon { width: 16px; height: 16px; display: inline; vertical-align: -2px; margin-right: 6px; }

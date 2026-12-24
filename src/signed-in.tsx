@@ -43,6 +43,7 @@ import { armShortcutIntent, shouldArmAuto, autoLogDecision } from "./auto-intent
 import { Icon } from "./icons";
 import SelectField from "./select-field";
 import DailyReview from "./review";
+import { keepNotesVisible } from "./notes-focus";
 import { notesForAppend } from "./capture";
 import CaptureTools from "./capture-tools";
 import MinutesInput from "./minutes-input";
@@ -478,13 +479,14 @@ function Log({
   useEffect(() => {
     mounted.current = true;
     if (success) return () => { mounted.current = false; };
+    const stopNotesScroll = notesRef.current ? keepNotesVisible(notesRef.current) : () => {};
     if (ownedHistory?.shared) saveHistory({});
     if (!armed && draft.title && notesRef.current) {
       const notes = notesRef.current;
-      notes.focus({ preventScroll: true });
+      notes.focus();
       notes.setSelectionRange(notes.value.length, notes.value.length);
       notes.scrollTop = notes.scrollHeight;
-      notes.scrollIntoView({ block: "start" });
+      notes.closest("label")?.scrollIntoView({ block: "start", behavior: "instant" });
     } else if (!armed) titleRef.current?.focus();
     if (settings.autoCaptureLocation && !restored && !params.has("location")) gps();
     // Auto-logging may use a quick GPS fix, but never wait indefinitely.
@@ -493,6 +495,7 @@ function Log({
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       mounted.current = false;
+      stopNotesScroll();
       locationGeneration.current++;
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);

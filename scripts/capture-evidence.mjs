@@ -16,7 +16,11 @@ await visualAudit(async ({page, origin, capture, width}) => {
   const logged = page.getByRole('heading', {name:'Logged.'});
   await page.addInitScript(() => {
     window.NDEFReader = class {
-      async write(message, options) { window.tag = [message.records[0], options.overwrite]; }
+      async write(message, options) {
+        if (window.nfcMode === 'blocked') throw new DOMException('', 'NotAllowedError');
+        if (window.nfcMode === 'waiting') return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')), {once:true}));
+        window.tag = [message.records[0], options.overwrite];
+      }
     };
   });
   await page.goto(origin + '/log?entry=Morning+walk&notes=Green+trail');
@@ -56,6 +60,15 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await button(/Write blank/).click();
   const url = await page.evaluate(() => window.tag[0].data);
   assert.ok(url.endsWith('&confirm=true'));
+  await page.evaluate(() => window.nfcMode = 'blocked');
+  await button(/Write blank/).click();
+  await page.getByRole('alert').filter({hasText:/access was denied/}).waitFor();
+  await button(/Copy link for NFC writer/).waitFor();
+  await page.evaluate(() => window.nfcMode = 'waiting');
+  await button(/Write blank/).click();
+  await button(/Cancel write/).click();
+  await page.getByText('NFC write cancelled.').waitFor();
+  assert.equal(await page.getByRole('alert').count(), 0);
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({state:'hidden'});
   assert.ok(await trigger.evaluate(e => e === document.activeElement));
@@ -72,6 +85,26 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await page.goto(origin + '/log?entry=Field+notes&notes=' + 'Line%0A'.repeat(30));
   await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
   assert.ok(await notes.evaluate(e => e.scrollTop > 0 && e.scrollHeight - e.clientHeight - e.scrollTop <= 1));
+  // Simulate a keyboard changing the available viewport after focus, with and without notes.
+  const originalViewport = page.viewportSize();
+  for (const query of ['', '&notes=Existing+notes']) {
+    await page.setViewportSize(originalViewport);
+    await page.goto(origin + '/log?entry=Keyboard+test' + query);
+    await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+    await page.setViewportSize({width: originalViewport.width, height: 360});
+    await page.waitForFunction(() => {
+      const field = document.querySelector('textarea').getBoundingClientRect();
+      const button = document.querySelector('.submit-log').getBoundingClientRect();
+      return field.top >= 64 && field.bottom <= innerHeight && button.bottom <= innerHeight;
+    });
+    assert.equal(await notes.inputValue(), query ? 'Existing notes\n\n' : '');
+    assert.ok(await notes.evaluate(e => document.activeElement === e && e.selectionEnd === e.value.length));
+    await title.focus();
+    await page.setViewportSize({width: originalViewport.width, height: 340});
+    assert.ok(await title.evaluate(e => document.activeElement === e));
+  }
+  await page.setViewportSize(originalViewport);
+  assert.equal((await writes()).length, 2);
   // Use an actual POST navigation through the narrowly scoped share worker.
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration('/share/'))?.active);
   await page.evaluate(() => {

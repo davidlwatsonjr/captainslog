@@ -168,7 +168,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent-text); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading-screen { display: grid; place-content: center; text-align: center; color: var(--muted); min-height: 220px; }
 .loading-screen p { display: inline-flex; align-items: center; gap: 10px; }
-.notice, .error, .success { padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; margin: 2px 0; border: 1px solid currentColor; overflow-wrap: anywhere; }
+.info, .notice, .error, .success { padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; margin: 2px 0; border: 1px solid currentColor; overflow-wrap: anywhere; }
+.info { color: var(--accent-text); background: var(--accent-soft); }
 .notice { color: var(--warning); background: var(--warning-soft); }
 .error { color: var(--danger); background: var(--danger-soft); }
 .success { color: var(--success); background: var(--success-soft); }
@@ -224,7 +225,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent-text); }
 .receipt-page { display: flex; align-items: flex-start; justify-content: center; }
 .confirmation { text-align: center; padding: 32px 22px 20px; margin-top: 14px; margin-inline: auto; width: 100%; max-width: 480px; }
 .confirmation h1 { margin: 0 0 12px; }
-.confirmation h1:focus { outline-offset: 5px; }
+.confirmation h1[tabindex="-1"]:focus { outline: none; }
 .confirmation p { margin-bottom: 20px; color: var(--muted); }
 .confirmation p strong { color: var(--text); }
 .confirmation .check { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 22px; margin: 0 auto 18px; background: var(--success-soft); color: var(--success); }
@@ -306,4 +307,25 @@ body:has(.review-dialog[open]) { overflow: hidden; }
 @media (max-width: 380px) {
   .review-day-row { grid-template-columns: 44px minmax(0, 1fr) 44px; }
   .review-today { grid-column: 1 / -1; }
+}
+
+.log-notes textarea { min-height: 176px; scroll-margin-top: calc(100px + env(safe-area-inset-top)); }
+.receipt-details { display: grid; gap: 4px; font-size: 15px; }
+.receipt-details strong { font-size: 18px; line-height: 1.35; text-wrap: balance; margin-bottom: 5px; }
+.receipt-details .icon { width: 16px; height: 16px; display: inline; vertical-align: -2px; margin-right: 6px; }
+.receipt-details time { font-variant-numeric: tabular-nums; }
+.code-dialog { max-width: 400px; }
+.code-dialog .section-heading { margin: 0 0 6px; }
+.code-title { font-size: 17px; font-weight: 650; text-align: center; text-wrap: balance; }
+.code-dialog canvas { display: block; max-width: 216px; margin: 0 auto 14px; border-radius: 12px; border: 1px solid var(--border); }
+.code-dialog .toggle { margin: 0; }
+.code-dialog .notice { margin-bottom: 10px; }
+.shortcut .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shortcut .actions button { flex-direction: column; justify-content: center; padding: 8px 0; gap: 4px; font-size: 12px; margin: 0; }
+.shortcut .actions .icon { width: 18px; height: 18px; }
+@media (max-width: 599px) {
+  .log-fields, .log-time, .shortcut-time, .panel form { gap: 12px; }
+  .log-panel { padding: 16px; }
+  .location-actions { margin-top: -6px; }
+  .pills { margin-top: -4px; }
 }

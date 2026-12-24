@@ -2,7 +2,11 @@
 
 Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials prepared; owner reports successful production authorization following the secret correction. The unlisted three-minute demo exists, but its content could not be independently reviewed because playback stalled. Google Cloud Console unavailable to agent (HTTP 403). Owner submitted the logging-only verification materials; approval remains pending.
 
-## Next action — reconcile the active review before further product changes
+## Current status
+
+The owner confirmed the revised materials were submitted. Google review is in progress. Monitor the existing case and respond to follow-ups. The earlier preparation instructions below are retained for reference. Installed navigation, draft-only text/URL sharing and local QR/NFC links use the same existing Calendar features. Confirmed codes can log immediately under the same eligibility rules as bookmarks.
+
+## Submission preparation record
 
 The logging-only submission is now inaccurate because deployed Daily Review reads existing events for a user-selected calendar/day. The scope strings are unchanged. Proactively send the corrected explanation and updated demonstration rather than waiting for a reviewer to discover the mismatch. Freeze new API data uses, mutation features, storage and scope changes; address only verification/security/acceptance blockers.
 
@@ -23,9 +27,9 @@ The logging-only submission is now inaccurate because deployed Daily Review read
 **calendar.calendarlist.readonly** — Captain's Log needs to display the names and identifiers of the signed-in user's writable calendars so they can choose a default, configure shortcuts and select the destination of a new log. The list is filtered to writer/owner access. The app does not read historical events or unrelated calendar settings.
 **calendar.events** — Users explicitly submit timestamped event titles, optional notes/location and durations to a selected writable Google Calendar. This scope supports insertion on owned and shared writable calendars and retrieval of a single event by its generated ID only to confirm an uncertain retry. The app does not list, alter or delete existing calendar events. The narrower events.owned scope cannot support shared writable calendars, and app.created would require the app to create dedicated calendars.
 
-## Revised justifications for Daily Review (owner follow-up pending)
+## Revised justifications for Daily Review (owner reports submitted)
 
-Owner approved production testing of Review on December 22, including the revised privacy disclosure, and accepted the verification risk. These proposed explanations have not been submitted by the agent. The scope strings are unchanged; proactively reconcile the active review with the revised app-purpose disclosure and final-build demo before public launch.
+Owner approved production testing of Review on December 22, including the revised privacy disclosure, and accepted the verification risk. The owner handled the submission. The scope strings are unchanged; proactively reconcile the active review with the revised app-purpose disclosure and final-build demo before public launch.
 
 **calendar.calendarlist.readonly** — Captain’s Log retrieves calendar names and IDs from the authorized Google Calendar account, asking Google to filter by minimum access role, to allow the user to select their default logging calendar, shortcut destination and individual log destination (only writer/owner calendars), and to choose a readable calendar (reader or higher) for Daily Review. The app does not add or remove calendar subscriptions, create calendars, or access unrelated settings. This read-only calendar-list scope is sufficient and necessary for these selectors.
 
@@ -52,7 +56,8 @@ Production release check: [successful deployment run 51162588521](https://github
 - [ ] Confirm video contents meet [Google's demo requirements](https://support.google.com/cloud/answer/13804565?hl=en).
 - [ ] Confirm domain ownership, external audience/publishing status, exact scopes, TTL activation and deletion/revocation behavior.
 - [x] Owner submitted original logging-only justification and demo.
-- [ ] Reconcile active review with revised justifications and final-build demo; respond to follow-ups, record approval and validate fresh external grant before public launch.
+- [x] Owner reports updated submission and replacement demo.
+- [ ] Monitor active review and respond to follow-ups, record approval and validate fresh external grant before public launch.
 
 Use [Verification Center](https://console.cloud.google.com/auth/verification?project=davidlwatsonjr-captainslog) to submit scope explanations and demo after verifying the live behavior and branding. Respond to Google follow-ups. Official: [sensitive scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification), [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [user data policy](https://developers.google.com/terms/api-services-user-data-policy).
 

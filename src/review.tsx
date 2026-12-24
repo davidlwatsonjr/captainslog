@@ -41,7 +41,7 @@ function formattedNotes(value: string): ReactNode {
   return Array.from(template.content.childNodes).map(render);
 }
 
-function EntryDetail({ event, close }: { event: ReviewEvent; close: () => void }) {
+function EntryDetail({ event, close, onOpenCalendar, restoreFocus, refreshFailed }: { event: ReviewEvent; close: () => void; onOpenCalendar: () => void; restoreFocus: () => void; refreshFailed: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const details = eventDetails(event);
   const link = safeCalendarLink(event.htmlLink);
@@ -50,7 +50,7 @@ function EntryDetail({ event, close }: { event: ReviewEvent; close: () => void }
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
     element.showModal();
-    return () => { if (element.open) element.close(); previous?.focus(); };
+    return () => { if (element.open) element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); else restoreFocus(); };
   }, []);
   return (
     <dialog className="panel review-dialog" ref={dialog} aria-labelledby="entry-detail-title" onClose={close}>
@@ -58,6 +58,7 @@ function EntryDetail({ event, close }: { event: ReviewEvent; close: () => void }
         <h2 id="entry-detail-title">{title(event)}</h2>
         <button className="quiet" autoFocus onClick={() => dialog.current?.close()} aria-label="Close entry"><Icon name="close" /></button>
       </div>
+      {refreshFailed && <p className="muted" role="status">Could not refresh this entry. Close details and use Refresh to retry.</p>}
       <dl className="review-detail-meta">
         <div><dt>Date</dt><dd>{details.date}</dd></div>
         <div><dt>Time</dt><dd>{details.time}</dd></div>
@@ -68,12 +69,12 @@ function EntryDetail({ event, close }: { event: ReviewEvent; close: () => void }
         <h3>Notes</h3>
         {event.description ? <div className="review-note-text">{notes}</div> : <p className="muted">No notes.</p>}
       </div>
-      {link && <a className="quiet" href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open in Google Calendar <Icon name="external" /></a>}
+      {link && <a className="quiet" href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={onOpenCalendar} onAuxClick={event => { if (event.button === 1) onOpenCalendar(); }}>Open in Google Calendar <Icon name="external" /></a>}
     </dialog>
   );
 }
 
-type DayResult = { key: string; events?: ReviewEvent[]; error?: unknown };
+type DayResult = { key: string; events?: ReviewEvent[]; error?: unknown; refreshFailed?: boolean };
 export default function DailyReview({ settings, service = client }: { settings: Settings; service?: ReviewClient }) {
   const [params, setParams] = useSearchParams();
   const requested = params.get("day") ?? "";
@@ -83,6 +84,9 @@ export default function DailyReview({ settings, service = client }: { settings: 
   const [calendarError, setCalendarError] = useState<unknown>(null);
   const [selected, setSelected] = useState("");
   const [revision, setRevision] = useState(0);
+  const [returnRevision, setReturnRevision] = useState(0);
+  const calendarVisit = useRef<"idle" | "opened" | "away">("idle");
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const [result, setResult] = useState<DayResult | null>(null);
   const [detail, setDetail] = useState<ReviewEvent | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -102,11 +106,39 @@ export default function DailyReview({ settings, service = client }: { settings: 
     return () => { active = false; };
   }, [service, revision]);
 
+  // Only a Calendar link opens a refresh opportunity. Coalesce the browser's
+  // overlapping focus/visibility notifications; no polling or ordinary focus fetches.
+  useEffect(() => {
+    const away = () => { if (calendarVisit.current === "opened") calendarVisit.current = "away"; };
+    const returned = () => {
+      if (calendarVisit.current !== "away" || document.visibilityState !== "visible") return;
+      calendarVisit.current = "idle";
+      cache.clear(); // an externally moved event can also affect other cached days
+      setReturnRevision(value => value + 1);
+    };
+    const visibility = () => { if (document.visibilityState === "hidden") away(); else returned(); };
+    window.addEventListener("blur", away);
+    window.addEventListener("focus", returned);
+    window.addEventListener("pagehide", away);
+    window.addEventListener("pageshow", returned);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("blur", away);
+      window.removeEventListener("focus", returned);
+      window.removeEventListener("pagehide", away);
+      window.removeEventListener("pageshow", returned);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [cache]);
+
   useEffect(() => {
     if (!calendarId) return;
     let active = true;
     cache.load(key, () => service.events(calendarId, bounds)).then(events => {
-      if (active) setResult({ key, events });
+      if (active) {
+        setResult({ key, events });
+        setDetail(previous => previous ? events.find(event => event.id === previous.id) ?? null : null);
+      }
     }).catch(error => {
       if (!active) return;
       if (needsConnect(error) || (error instanceof ApiError && error.status === 401)) {
@@ -115,10 +147,11 @@ export default function DailyReview({ settings, service = client }: { settings: 
         setDetail(null);
         setCalendars(null);
         setCalendarError(error);
-      } else setResult({ key, error });
+      } else setResult(previous => previous?.key === key && previous.events
+        ? { key, events: previous.events, refreshFailed: true } : { key, error });
     });
     return () => { active = false; };
-  }, [calendarId, key, revision, service, cache]);
+  }, [calendarId, key, revision, returnRevision, service, cache]);
 
   function chooseDay(value: string) {
     if (value === day || !dayBounds(value)) return;
@@ -127,6 +160,7 @@ export default function DailyReview({ settings, service = client }: { settings: 
     setParams({ day: value }, { replace: true });
   }
   function refresh() {
+    calendarVisit.current = "idle";
     cache.clear();
     setDetail(null);
     setResult(null);
@@ -160,8 +194,9 @@ export default function DailyReview({ settings, service = client }: { settings: 
       </section>
       <div className="section-heading review-list-heading">
         <h2>Entries</h2>
-        <button className="quiet" onClick={refresh} disabled={loadingCalendars || connecting} title="Refresh calendars and entries"><Icon name="refresh" /> Refresh</button>
+        <button ref={refreshButton} className="quiet" onClick={refresh} disabled={loadingCalendars || connecting} title="Refresh calendars and entries"><Icon name="refresh" /> Refresh</button>
       </div>
+      {current?.refreshFailed && !detail && <p className="muted" role="status">Could not refresh entries. Showing the last loaded entries. Use Refresh to retry.</p>}
       {loadingCalendars || loadingEvents ? (
         <div className="loading-screen review-state"><p role="status"><span className="spinner" aria-hidden="true" /> {loadingCalendars ? "Loading calendars…" : "Loading entries…"}</p></div>
       ) : calendarError || current?.error ? (
@@ -192,7 +227,7 @@ export default function DailyReview({ settings, service = client }: { settings: 
           })}
         </ul>
       )}
-      {detail && <EntryDetail event={detail} close={() => setDetail(null)} />}
+      {detail && <EntryDetail event={detail} refreshFailed={!!current?.refreshFailed} close={() => setDetail(null)} onOpenCalendar={() => { calendarVisit.current = "opened"; }} restoreFocus={() => refreshButton.current?.focus({ preventScroll: true })} />}
     </main>
   );
 }

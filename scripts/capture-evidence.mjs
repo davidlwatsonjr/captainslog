@@ -125,4 +125,31 @@ await visualAudit(async ({page, origin, capture, width}) => {
   assert.equal(await notes.inputValue(), 'Review\n\nhttps://example.org/?confirm=true\n\n');
   assert.equal(page.url(), origin + '/log');
   assert.equal((await writes()).length, 2);
+
+  // The footer must identify the running JS, not a newer fetched manifest.
+  const footerVersion = page.locator('footer .release-version');
+  const running = await page.evaluate(async () => await (await fetch('/version.json')).json());
+  assert.equal(await footerVersion.getAttribute('data-build'), running.build);
+  assert.equal(await footerVersion.getAttribute('data-release'), running.version);
+  assert.equal(await page.getByRole('complementary', {name:'App update'}).count(), 0);
+  let published = { version: running.version, build:'a'.repeat(40) };
+  await page.route('**/version.json?*', route => route.fulfill({json: published}));
+  const notice = page.getByRole('complementary', {name:'App update'});
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await notice.getByText('Update available').waitFor();
+  assert.equal(await footerVersion.getAttribute('data-build'), running.build);
+  assert.equal(await title.inputValue(), 'Article');
+  await capture('update-notice');
+  await audit();
+  await notice.getByRole('button', {name:'Later'}).click();
+  assert.equal(await notice.count(), 0);
+  // A subsequent different build must re-notify even with the same version.
+  published = { version: running.version, build:'b'.repeat(40) };
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await notice.getByText('v' + running.version + ' · bbbbbbb').waitFor();
+  published = running;
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}), notice.getByRole('button', {name:'Update now'}).click()]);
+  await footerVersion.waitFor();
+  assert.equal(await footerVersion.getAttribute('data-build'), running.build);
+  assert.equal((await writes()).length, 2);
 }, {dist:'capture-fixture', serviceWorkers:'allow'});

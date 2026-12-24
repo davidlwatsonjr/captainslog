@@ -11,7 +11,7 @@ export const viewports = [
 ];
 
 // Capture only local, synthetic state; no production traffic or persisted user data.
-export async function visualAudit(scenario, { themes = ['light', 'dark'], dist = 'dist' } = {}) {
+export async function visualAudit(scenario, { themes = ['light', 'dark'], dist = 'dist', serviceWorkers = 'block' } = {}) {
   const output = resolve(process.env.VISUAL_DIR || 'visual-report');
   const port = process.env.VISUAL_PORT || '4180';
   const origin = 'http://127.0.0.1:' + port;
@@ -31,7 +31,7 @@ export async function visualAudit(scenario, { themes = ['light', 'dark'], dist =
     for (const { name, width, height } of viewports) {
       for (const colorScheme of themes) {
         const context = await browser.newContext({ viewport: { width, height }, colorScheme,
-          reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'UTC', serviceWorkers: 'block', deviceScaleFactor: 1 });
+          reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'UTC', serviceWorkers, deviceScaleFactor: 1 });
         try {
           await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
           const page = await context.newPage();

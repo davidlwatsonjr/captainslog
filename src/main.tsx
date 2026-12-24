@@ -19,11 +19,21 @@ import {
   savedEmail,
   isEmailLink,
 } from "./firebase";
+import { sharedDraft } from "./capture";
 import { requestsAutoLog } from "./domain";
 import { cleanAuthPath } from "./auth-link";
 import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
 import { Icon } from "./icons";
+// Discard any unrelated query parameters on a share launch, including confirm.
+let share = location.pathname === "/log" && location.hash.startsWith("#share=")
+  ? sharedDraft(new URLSearchParams(location.hash.slice(7))) : null;
+if (share) history.replaceState(null, "", "/log");
+if ("serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/share/worker.js").catch(() => {
+    // Ordinary capture remains available when the browser blocks workers.
+  });
+}
 const SignedIn = lazy(() => import("./signed-in"));
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -191,9 +201,17 @@ function Landing({ completing = false }: { completing?: boolean }) {
   );
 }
 function App() {
+  const [incoming, setIncoming] = useState(share);
   const { user, loading } = useAccount(),
     loc = useLocation();
   const navigate = useNavigate();
+  useEffect(() => {
+    if (incoming && user) {
+      share = null;
+      setIncoming(null);
+      if (loc.pathname === "/log") navigate("/log", { replace: true, state: { shared: incoming, uid: user.uid, logKey: loc.key } });
+    }
+  }, [incoming, user, loc, navigate]);
   const query = new URLSearchParams(loc.search);
   const ticket = query.get("oauth") === "complete" ? query.get("ticket") : null;
   const emailLink = isEmailLink();
@@ -226,7 +244,7 @@ function App() {
       "app-manifest",
     ) as HTMLLinkElement | null;
     if (!link) return;
-    if (loc.pathname === "/log" && apiBase) {
+    if (loc.pathname === "/log" && apiBase && (loc.search || loc.state?.manifestSearch)) {
       const p = new URLSearchParams(loc.search || (loc.state?.uid === user?.uid ? loc.state?.manifestSearch : "") || ""),
         q = new URLSearchParams();
       // Custom free-form query values belong in private bookmarks, not a public manifest request.
@@ -246,7 +264,7 @@ function App() {
       {user && calendarConnectionError(loc.search) && (
         <div className="global-alert"><p role="alert" className="error">{calendarConnectionError(loc.search)}</p></div>
       )}
-      {loading ? (
+      {loading || (incoming && user) ? (
         <main className="loading-screen">
           <p role="status"><span className="spinner" aria-hidden="true" /> Opening your logbook…</p>
         </main>
@@ -267,7 +285,10 @@ function App() {
           <SignedIn key={user.uid} user={user} />
         </Suspense>
       ) : (
-        <Landing />
+        <>
+          {incoming && <p className="notice global-alert">Sign in with Google here to review your share. If using email, share again after sign-in.</p>}
+          <Landing />
+        </>
       )}
       <footer><span>Captain’s Log</span><a href="https://davidlwatsonjr.com/" rel="noopener noreferrer" referrerPolicy="no-referrer">David Watson</a>{user && <a href="/privacy/">Privacy</a>}</footer>
     </>

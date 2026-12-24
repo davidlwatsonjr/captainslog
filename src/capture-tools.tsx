@@ -1,0 +1,90 @@
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import { shortcutLink, type Shortcut } from "./domain";
+import { Icon } from "./icons";
+
+type Writer = new () => {
+  write(message: { records: { recordType: "url"; data: string }[] },
+    options: { overwrite: false; signal: AbortSignal }): Promise<void>;
+};
+
+export default function CaptureTools({ shortcut }: { shortcut: Shortcut }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button aria-haspopup="dialog" aria-label={"QR code and NFC for " + shortcut.title}
+      onClick={() => setOpen(true)}><Icon name="qr" /> QR / NFC</button>
+    {open && createPortal(<CodeDialog shortcut={shortcut} close={() => setOpen(false)} />, document.body)}
+  </>;
+}
+
+function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void }) {
+  const modal = useRef<HTMLDialogElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pending = useRef<AbortController | null>(null);
+  const [instant, setInstant] = useState(false);
+  const [qr, setQr] = useState<typeof import("qrcode.react")>();
+  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [writing, setWriting] = useState(false);
+  const Writer = (window as Window & { NDEFReader?: Writer }).NDEFReader;
+  const url = location.origin + shortcutLink({ ...shortcut, autoLog: instant && !!shortcut.autoLog });
+  useEffect(() => {
+    const dialog = modal.current!;
+    dialog.showModal();
+    import("qrcode.react").then(setQr).catch(() => setFailed(true));
+    return () => { pending.current?.abort(); dialog.close(); };
+  }, []);
+
+  async function writeTag() {
+    if (!Writer || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setError("");
+    setWriting(true);
+    setStatus("Hold a blank sticker against your phone.");
+    try {
+      await new Writer().write({ records: [{ recordType: "url", data: url }] },
+        { overwrite: false, signal: controller.signal });
+      setStatus("Sticker written. Tap it to test the shortcut.");
+    } catch {
+      setStatus("");
+      if (!controller.signal.aborted) setError("Couldn’t write. Check NFC permissions and use a blank sticker with enough space.");
+    } finally {
+      pending.current = null;
+      setWriting(false);
+    }
+  }
+  function download() {
+    if (!canvas.current) return;
+    const link = document.createElement("a");
+    link.href = canvas.current.toDataURL();
+    link.download = instant ? "captains-log-auto.png" : "captains-log-draft.png";
+    link.click();
+  }
+  return <dialog ref={modal} className="panel review-dialog code-dialog" aria-labelledby="code-heading" onClose={close}>
+    <div className="section-heading review-detail-heading">
+      <h2 id="code-heading">QR code &amp; NFC</h2>
+      <button className="quiet" aria-label="Close" onClick={() => modal.current?.close()}><Icon name="close" /></button>
+    </div>
+    <p className="code-title">{shortcut.title}</p>
+    {failed ? <p className="error" role="alert">QR unavailable. Reopen to retry.</p> :
+      qr ? <qr.QRCodeCanvas key={url} value={url} size={768} style={{ width: "100%", height: "auto" }} marginSize={4} level="M" ref={canvas}
+        role="img" aria-label={"QR code for " + shortcut.title} /> : <p role="status">Creating code…</p>}
+    {shortcut.autoLog && <label className="toggle"><input type="checkbox" checked={instant} disabled={writing}
+      onChange={e => { setInstant(e.target.checked); setStatus(""); setError(""); }} />Auto-log on scan or tap</label>}
+    <p className={instant ? "notice" : "muted small"}>{instant
+      ? "Use privately. A scan or tap can create an event immediately. Anyone can read the title."
+      : "Opens a draft for review. Anyone with the code or sticker can read the title."}</p>
+    <button className="primary wide" disabled={!qr || writing} onClick={download}>Save QR code</button>
+    {Writer ? <button className="secondary wide" onClick={writing ? () => pending.current?.abort() : writeTag}>
+      {writing ? "Cancel write" : "Write blank NFC sticker"}</button> :
+      <button className="secondary wide" onClick={async () => {
+        setError("");
+        try { await navigator.clipboard.writeText(url); setStatus("Paste the link as a URL in your NFC writer."); }
+        catch { setError("Couldn’t copy. Allow clipboard access and retry."); }
+      }}><Icon name="copy" />Copy link for NFC writer</button>}
+    {status && <p role="status" className={writing ? "info" : "success"}>{status}</p>}
+    {error && <p role="alert" className="error">{error}</p>}
+  </dialog>;
+}

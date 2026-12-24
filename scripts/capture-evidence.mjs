@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import AxeBuilder from '@axe-core/playwright';
+import { visualAudit, controlBox } from './visual-runner.mjs';
+
+process.env.VISUAL_DIR = (process.env.VISUAL_DIR || "visual-report") + "/capture";
+await visualAudit(async ({page, origin, capture, width}) => {
+  page.on("pageerror", error => console.error(error.message));
+  const writes = () => page.evaluate(() => JSON.parse(sessionStorage.writes || '[]'));
+  const audit = async () => {
+    const {violations} = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+    assert.deepEqual(violations.map(v => [v.id, v.nodes.map(n => n.target)]), []);
+  };
+  const button = name => page.getByRole('button', {name});
+  const notes = page.locator('textarea');
+  const title = page.locator(".entry-title input");
+  const logged = page.getByRole('heading', {name:'Logged.'});
+  await page.addInitScript(() => {
+    window.NDEFReader = class {
+      async write(message, options) { window.tag = [message.records[0], options.overwrite]; }
+    };
+  });
+  await page.goto(origin + '/log?entry=Morning+walk&notes=Green+trail');
+  await notes.waitFor();
+  await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+  assert.equal(await notes.inputValue(), 'Green trail\n\n');
+  assert.ok(await notes.evaluate(e => e.selectionStart === e.value.length && e.selectionEnd === e.value.length && e.clientHeight >= 170));
+  assert.ok(await notes.evaluate(e => e.getBoundingClientRect().top >= 64 && e.getBoundingClientRect().bottom <= innerHeight));
+  await capture('notes');
+  await audit();
+  await page.keyboard.type('Pine trees');
+  await page.locator('.submit-log').click();
+  await logged.waitFor();
+  assert.equal((await writes())[0].description, 'Green trail\n\nPine trees');
+  assert.equal(page.url(), origin + '/log');
+  assert.ok(await logged.evaluate(e => e === document.activeElement && getComputedStyle(e).outlineStyle === 'none'));
+  await page.keyboard.press('Tab');
+  assert.ok(await page.evaluate(() => document.activeElement.tagName === 'A' && getComputedStyle(document.activeElement).outlineStyle !== 'none'));
+  await capture('receipt');
+  await audit();
+  await page.reload({waitUntil:"domcontentloaded"});
+  await title.waitFor();
+  assert.equal(await title.inputValue(), '');
+  assert.equal((await writes()).length, 1);
+  await page.goto(origin + '/');
+  const trigger = button(/QR code and NFC/);
+  await controlBox(trigger);
+  await capture('shortcuts');
+  await trigger.click();
+  await page.locator('canvas').waitFor();
+  assert.ok(await page.getByRole('dialog').evaluate(e => e.scrollWidth <= e.clientWidth));
+  await capture('code');
+  await audit();
+  await button(/Write blank/).click();
+  assert.deepEqual(await page.evaluate(() => window.tag), [{recordType:'url', data:origin+'/log?entry=Morning%20walk&shortcut=sample'},false]);
+  await page.getByRole('checkbox').check();
+  await button(/Write blank/).click();
+  const url = await page.evaluate(() => window.tag[0].data);
+  assert.ok(url.endsWith('&confirm=true'));
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  assert.ok(await trigger.evaluate(e => e === document.activeElement));
+  await page.goto(url);
+  await logged.waitFor();
+  await page.reload({waitUntil:"domcontentloaded"});
+  await title.waitFor();
+  assert.equal(await title.inputValue(), '');
+  await page.goBack();
+  await trigger.waitFor();
+  await page.goForward();
+  await title.waitFor();
+  assert.equal((await writes()).length, 2);
+  // Use an actual POST navigation through the narrowly scoped share worker.
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration('/share/'))?.active);
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '/share/';
+    for (const [name,value] of Object.entries({title:'Article', text:'Review', url:'https://example.org/?confirm=true', confirm:'true', entry:'Unsafe'})) {
+      const field = document.createElement('input');
+      field.name = name;
+      field.value = value;
+      form.append(field);
+    }
+    document.body.append(form);
+    form.submit();
+  });
+  await page.waitForFunction(() => document.querySelector('textarea')?.value.startsWith('Review'));
+  assert.equal(await title.inputValue(), 'Article');
+  assert.equal(await notes.inputValue(), 'Review\n\nhttps://example.org/?confirm=true\n\n');
+  assert.equal(page.url(), origin + '/log');
+  assert.equal((await writes()).length, 2);
+}, {dist:'capture-fixture', serviceWorkers:'allow'});

@@ -1,12 +1,9 @@
 # Release checklist
 
-## P0 — Active Google verification reconciliation (before public launch)
-- [ ] Existing case/status and contact inbox/spam checked; use existing case or verification email for updated purpose/demo; no duplicate request absent instructions.
-- [ ] Confirmed URL capture: test exact confirm=true from direct/bookmark/CLI/installed shortcut and deliberate dashboard selection, plain/invalid/duplicate confirmation and known external referral review, embedded/hidden contexts, stale/forged dashboard intent, OAuth reconnect manual draft, account isolation and receipt refresh/back/retry safety. Document residual referrer suppression risk; optional abuse mitigations after verification.
-- [ ] Confirm public Firebase web API key restrictions, rules/abuse controls, exact scopes/branding/domain/redirects/contacts, active TTLs, Cloud Logging controls, and live privacy/onboarding alignment with final behavior.
-- [ ] Record desktop/physical Android authenticated acceptance evidence using dedicated synthetic calendars; confirm selected-day Review is read-only and has no persistent history.
-- [ ] New English demo covers end-to-end exact consent, all relevant API integration paths, writable/readable calendars, logging and Review, disconnect/deletion; verify playback; save exact pack/case/commit privately.
-- [ ] Submit correction for previously submitted logging-only purposes without scope expansion; track acknowledgement, requests and final approval. Verify fresh external grant without warning. Freeze scope/data-use/feature changes until approval except required fixes.
+## P0 — Active Google review
+- [x] Owner reports the prior checklist and replacement submission complete. Google confirmed receipt. See ROADMAP.md for status.
+- [ ] Monitor the existing case, address follow-ups and verify a fresh external grant without a warning after approval. Keep the existing Calendar scopes and read-only Review.
+- [ ] Recheck the new capture paths below on a physical device. Use the following reusable checklist for release validation.
 
 ## Infrastructure
 - [ ] Confirm production name, repo, Firebase/GCP project and unique ID, billing budget, US region.
@@ -39,3 +36,5 @@
 - [x] Owner approved Daily Review production testing and revised privacy wording, accepting the pending verification risk. No new scopes or infrastructure changes.
 - [ ] Proactively reconcile the active review with revised explanations and final-build Review demo (P0 above).
 - [ ] Verify automatic start on default/query/shortcut duration, duration changes before and after manually setting start, explicit offset=0 and nonzero offsets, saved zero offset, midnight/DST, OAuth reconnect and retry. No UI layout changes.
+
+- [ ] Check installed capture on Android using the P1 device checklist in ROADMAP.md. Verify receipt reload returns to an empty form and a failed request retains its original retry ID.

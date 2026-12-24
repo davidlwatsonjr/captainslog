@@ -9,11 +9,13 @@
     "test": "node --experimental-strip-types --test src/*.test.ts",
     "preview": "vite preview",
     "test:rules": "node --test tests/firestore.rules.test.mjs",
-    "test:visual": "node scripts/visual-evidence.mjs",
-    "build:visual": "vite build --config tests/visual-review.config.mjs"
+    "test:visual": "node scripts/visual-evidence.mjs && npm run test:capture",
+    "build:visual": "vite build --config tests/visual-review.config.mjs",
+    "test:capture": "vite build --config tests/capture.config.mjs && node scripts/capture-evidence.mjs"
   },
   "dependencies": {
     "firebase": "^12.9.0",
+    "qrcode.react": "4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0"

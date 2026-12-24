@@ -43,6 +43,8 @@ import { armShortcutIntent, shouldArmAuto, autoLogDecision } from "./auto-intent
 import { Icon } from "./icons";
 import SelectField from "./select-field";
 import DailyReview from "./review";
+import { notesForAppend } from "./capture";
+import CaptureTools from "./capture-tools";
 import MinutesInput from "./minutes-input";
 const db = app ? getFirestore(app) : null;
 const message = (e: unknown) =>
@@ -210,6 +212,7 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
                 >
                   <Icon name={copied === s.id ? "check" : "copy"} /> {copied === s.id ? "Copied" : "Copy link"}
                 </button>
+                <CaptureTools shortcut={s} />
                 <button aria-label={"Edit " + s.title} onClick={e => { editorTrigger.current = e.currentTarget; setEditing(s); }}><Icon name="edit" /> Edit</button>
                 <button className="danger-quiet" aria-label={"Delete " + s.title} onClick={() => void remove(s)}><Icon name="trash" /> Delete</button>
               </div>
@@ -383,7 +386,7 @@ function Log({
   const returned = params.has("oauth");
   type Receipt = { htmlLink?: string; summary: string; calendar: string; dateTime: string };
   type Resume = { draft: Draft; id: string; manifestSearch?: string };
-  type LogState = { autoIntent?: string; uid: string; logKey: string; pending?: Resume; receipt?: Receipt; manifestSearch?: string };
+  type LogState = { autoIntent?: string; uid: string; logKey: string; pending?: Resume; shared?: Pick<Draft, "title" | "notes">; manifestSearch?: string };
   const history = route.state as LogState | null;
   const ownedHistory = history?.uid === user.uid ? history : null;
   const [restored] = useState<Resume | null>(() => {
@@ -394,12 +397,17 @@ function Log({
     }
     return null;
   });
-  const [draft, setDraft] = useState<Draft>(() => restored?.draft ?? initialDraft(route.search, settings, shortcuts));
+  const [draft, setDraft] = useState<Draft>(() => {
+    if (restored) return restored.draft;
+    const initial = { ...initialDraft(route.search, settings, shortcuts), ...ownedHistory?.shared };
+    if (initial.title && !requestsAutoLog(route.search)) initial.notes = notesForAppend(initial.notes);
+    return initial;
+  });
   const [eventId, setEventId] = useState(() => restored?.id ?? crypto.randomUUID().replaceAll("-", ""));
   const [locState, setLocState] = useState(""),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
-    [success, setSuccess] = useState<Receipt | null>(ownedHistory?.receipt ?? null),
+    [success, setSuccess] = useState<Receipt | null>(null),
     [connecting, setConnecting] = useState(false);
   const externalReferrer = document.referrer && new URL(document.referrer).origin !== window.location.origin;
   const [armed, setArmed] = useState(() => shouldArmAuto({
@@ -470,7 +478,13 @@ function Log({
   useEffect(() => {
     mounted.current = true;
     if (success) return () => { mounted.current = false; };
-    if (!armed) (draft.title ? notesRef : titleRef).current?.focus();
+    if (ownedHistory?.shared) saveHistory({});
+    if (!armed && draft.title && notesRef.current) {
+      const notes = notesRef.current;
+      notes.focus({ preventScroll: true });
+      notes.setSelectionRange(notes.value.length, notes.value.length);
+      notes.scrollIntoView({ block: "start" });
+    } else if (!armed) titleRef.current?.focus();
     if (settings.autoCaptureLocation && !restored && !params.has("location")) gps();
     // Auto-logging may use a quick GPS fix, but never wait indefinitely.
     const timer = window.setTimeout(() => setGpsReady(true), 1500);
@@ -527,7 +541,8 @@ function Log({
         dateTime: current.dateTime,
       };
       setSuccess(receipt);
-      saveHistory({ receipt });
+      // Keep success local. A fresh /log load has no pending write.
+      saveHistory({});
     } catch (e) {
       if (mounted.current) {
         setError(message(e));
@@ -562,14 +577,16 @@ function Log({
         <section className="panel confirmation">
           <div className="check"><Icon name="check" /></div>
           <h1 ref={receiptRef} tabIndex={-1}>Logged.</h1>
-          <p>
-            <strong>{success.summary}</strong> to {success.calendar} at{" "}
+          <p className="receipt-details">
+            <strong>{success.summary}</strong>
+            <span><Icon name="calendar" />{success.calendar}</span>
+            <time dateTime={success.dateTime}>
             {new Date(success.dateTime).toLocaleString([], {
               ...(success.dateTime.slice(0, 10) !== localInput().slice(0, 10) ? {month: "short", day: "numeric", year: "numeric"} : {}),
               hour: "numeric",
               minute: "2-digit",
             })}
-            .
+            </time>
           </p>
           {success.htmlLink && (
             <a
@@ -602,7 +619,7 @@ function Log({
         <Icon name="back" /> Home
       </Link>
       <h1>Log event</h1>
-      {armed && <div role="status" className="notice auto-notice"><span className="spinner" aria-hidden="true" /> <span>Preparing to log automatically.</span> <button type="button" className="quiet" onClick={() => reviewInstead()}>Review instead</button></div>}
+      {armed && <div role="status" className="info auto-notice"><span className="spinner" aria-hidden="true" /> <span>Preparing to log automatically.</span> <button type="button" className="quiet" onClick={() => reviewInstead()}>Review instead</button></div>}
       <form className="panel log-panel" aria-busy={saving} onSubmit={e => { e.preventDefault(); void submit(); }}>
         <fieldset disabled={saving} className="log-fields">
         <label className="entry-title">
@@ -713,11 +730,11 @@ function Log({
             {locState}
           </p>
         )}
-        <label>
+        <label className="log-notes">
           Notes <span className="optional">optional</span>
           <textarea
             ref={notesRef}
-            rows={3}
+            rows={6}
             maxLength={NOTES_LIMIT}
             value={draft.notes}
             placeholder="Anything else?"
@@ -861,7 +878,7 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
           Auto-fill current GPS coordinates
         </label>
         {c.busy && <p className="muted small inline-status" role="status"><span className="spinner" aria-hidden="true" /> Loading calendars…</p>}
-        {c.error && <p className="notice" role="alert">{c.error}</p>}
+        {c.error && <p className="error" role="alert">{c.error}</p>}
         {c.needsConnect ? (
           <button
             className="primary wide"
@@ -907,7 +924,7 @@ export default function SignedIn({ user }: { user: User }) {
   if (p.error)
     return (
       <main>
-        <p className="error">Could not load your account. {p.error}</p>
+        <p className="error" role="alert">Could not load your account. {p.error}</p>
         <button className="secondary" onClick={() => location.reload()}>
           Retry
         </button>

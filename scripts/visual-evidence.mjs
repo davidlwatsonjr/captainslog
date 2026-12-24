@@ -125,7 +125,8 @@ await visualAudit(async ({ page, origin, capture }) => {
     const fixture = window.reviewFixture;
     fixture.events = [{ ...fixture.events[0], id: 'remaining', summary: 'Remaining event' }];
   });
-  await page.clock.fastForward(4_000);
+  await page.clock.fastForward(2_100);
+  await page.waitForFunction(n => window.reviewFixture.calls.length === n + 2, beforeDelete, { timeout: 500 });
   await page.getByRole('button', { name: /Remaining event/ }).waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.equal(await page.getByRole('button', { name: /Fallback refresh/ }).count(), 0);

@@ -129,7 +129,7 @@ export default function DailyReview({ settings, service = client }: { settings: 
       // The first Calendar read can still contain a just-deleted event.
       // Recheck after the mutation has had a brief chance to propagate.
       window.clearTimeout(followup);
-      followup = window.setTimeout(refreshDay, 3_000);
+      followup = window.setTimeout(refreshDay, 2_000);
     };
     window.addEventListener("focus", foreground);
     window.addEventListener("pagehide", cancel);

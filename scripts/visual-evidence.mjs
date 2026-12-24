@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { visualAudit, chevronGeometry } from './visual-runner.mjs';
 
 await visualAudit(async ({ page, origin, capture }) => {
+  if (process.env.VISUAL_BASELINE !== '1') await page.clock.install({ time: new Date('2026-01-15T12:00:00Z') });
   await page.goto(origin + '/tests/visual-review.html');
   const calendar = page.getByRole('combobox', { name: 'Calendar' });
   const icon = page.locator('.select-field .select-chevron');
@@ -33,42 +34,11 @@ await visualAudit(async ({ page, origin, capture }) => {
     events: window.reviewFixture.calls.length, calendars: window.reviewFixture.calendarCalls,
   }));
   const before = await counts();
-  const returnToReview = () => page.evaluate(() => {
-    window.dispatchEvent(new Event('blur'));
+  const foreground = () => page.evaluate(() => {
     window.dispatchEvent(new Event('focus'));
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await returnToReview();
-  assert.deepEqual(await counts(), before, 'ordinary focus does not refresh');
-  await entry.click();
-  const openCalendar = async () => {
-    const link = page.getByRole('link', { name: 'Open in Google Calendar' });
-    // Exercise the real click handler without navigating to a remote service.
-    await link.evaluate(el => el.addEventListener('click', e => e.preventDefault(), { once: true }));
-    await link.click();
-  };
-  await openCalendar();
-  await page.evaluate(() => {
-    const fixture = window.reviewFixture;
-    fixture.events = [{ ...fixture.events[0], summary: 'Updated in Calendar', description: 'New notes' }];
-  });
-  await returnToReview();
-  await page.getByRole('dialog', { name: 'Updated in Calendar' }).waitFor();
-  await page.getByText('New notes', { exact: true }).waitFor();
-  assert.deepEqual(await counts(), { events: before.events + 1, calendars: before.calendars });
-  assert.equal(await calendar.inputValue(), 'shared');
-  assert.equal(await page.getByLabel('Date', { exact: true }).inputValue(), '2026-01-15');
-  await returnToReview();
-  assert.equal((await counts()).events, before.events + 1, 'return consumed once');
-  await openCalendar();
-  await page.evaluate(() => { window.reviewFixture.fail = true; });
-  await returnToReview();
-  await page.getByText('Could not refresh this entry.', { exact: false }).waitFor();
-  await page.getByRole('dialog', { name: 'Updated in Calendar' }).waitFor();
-  await openCalendar();
-  await page.evaluate(() => {
-    window.reviewFixture.fail = false;
-    window.reviewFixture.events = [];
+  const awayAndReturn = () => page.evaluate(() => {
     const original = Object.getOwnPropertyDescriptor(document, 'visibilityState');
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -78,8 +48,65 @@ await visualAudit(async ({ page, origin, capture }) => {
     else delete document.visibilityState;
     window.dispatchEvent(new Event('focus'));
   });
-  await page.getByText('No entries for this day').waitFor();
-  assert.equal(await page.getByRole('dialog').count(), 0);
-  assert.equal((await counts()).events, before.events + 3);
+  await entry.click();
+  const link = page.getByRole('link', { name: 'Open in Google Calendar' });
+  await link.evaluate(el => el.addEventListener('click', e => e.preventDefault(), { once: true }));
+  await link.click();
+  // Android can report focus/visible on return without a prior blur or hidden signal.
+  await page.evaluate(() => {
+    const fixture = window.reviewFixture;
+    fixture.events = [
+      { ...fixture.events[0], summary: 'Updated in Calendar', description: 'New notes' },
+      { ...fixture.events[0], id: 'other', summary: 'Another Calendar event' },
+    ];
+  });
+  await foreground();
+  await page.getByRole('dialog', { name: 'Updated in Calendar' }).waitFor();
+  await page.getByText('New notes', { exact: true }).waitFor();
+  assert.deepEqual(await counts(), { events: before.events + 1, calendars: before.calendars });
   assert.equal(await calendar.inputValue(), 'shared');
+  assert.equal(await page.getByLabel('Date', { exact: true }).inputValue(), '2026-01-15');
+  await foreground(); // duplicate notifications must not start another request
+  assert.equal((await counts()).events, before.events + 1);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Another Calendar event/ }).waitFor();
+  await page.getByRole('button', { name: /Updated in Calendar/ }).click();
+  // Another return without clicking the Calendar link again: full-list revalidation.
+  await page.evaluate(() => {
+    const fixture = window.reviewFixture;
+    fixture.events = [{ ...fixture.events[0], description: 'Second edit' }];
+  });
+  await awayAndReturn();
+  await page.getByText('Second edit', { exact: true }).waitFor();
+  assert.equal((await counts()).events, before.events + 2);
+  await page.evaluate(() => { window.reviewFixture.fail = true; });
+  await awayAndReturn();
+  await page.getByText('Could not refresh this entry.', { exact: false }).waitFor();
+  await page.getByRole('dialog', { name: 'Updated in Calendar' }).waitFor();
+  await page.evaluate(() => {
+    const fixture = window.reviewFixture;
+    fixture.fail = false;
+    fixture.events = [{ ...fixture.events[0], id: 'replacement', summary: 'Replacement event' }];
+  });
+  await awayAndReturn();
+  await page.getByRole('button', { name: /Replacement event/ }).waitFor();
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await page.getByRole('button', { name: /Updated in Calendar|Another Calendar event/ }).count(), 0);
+  assert.equal((await counts()).events, before.events + 4);
+  assert.equal(await calendar.inputValue(), 'shared');
+  // An entirely missing lifecycle signal still gets a bounded foreground refresh,
+  // but the interval never reads Calendar while hidden.
+  await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }));
+  await page.clock.fastForward(31_000);
+  assert.equal((await counts()).events, before.events + 4);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    const fixture = window.reviewFixture;
+    fixture.events = [{ ...fixture.events[0], summary: 'Fallback refresh' }];
+  });
+  await page.clock.fastForward(31_000);
+  await page.getByRole('button', { name: /Fallback refresh/ }).waitFor();
+  assert.equal((await counts()).events, before.events + 5);
+  await page.evaluate(() => { delete document.visibilityState; });
+
 }, { dist: 'visual-fixture' });

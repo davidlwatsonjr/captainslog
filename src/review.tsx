@@ -85,7 +85,7 @@ export default function DailyReview({ settings, service = client }: { settings: 
   const [selected, setSelected] = useState("");
   const [revision, setRevision] = useState(0);
   const [returnRevision, setReturnRevision] = useState(0);
-  const calendarVisit = useRef<"idle" | "opened" | "away">("idle");
+  const calendarVisit = useRef(false);
   const refreshButton = useRef<HTMLButtonElement>(null);
   const [result, setResult] = useState<DayResult | null>(null);
   const [detail, setDetail] = useState<ReviewEvent | null>(null);
@@ -106,28 +106,53 @@ export default function DailyReview({ settings, service = client }: { settings: 
     return () => { active = false; };
   }, [service, revision]);
 
-  // Only a Calendar link opens a refresh opportunity. Coalesce the browser's
-  // overlapping focus/visibility notifications; no polling or ordinary focus fetches.
+  // Android Custom Tabs/native Calendar may not report departure at all.
+  // Treat every visible return signal independently, coalescing overlapping
+  // notifications. A foreground-only fallback covers missing lifecycle events.
   useEffect(() => {
-    const away = () => { if (calendarVisit.current === "opened") calendarVisit.current = "away"; };
+    let last = -Infinity;
+    const reset = () => { last = -Infinity; };
     const returned = () => {
-      if (calendarVisit.current !== "away" || document.visibilityState !== "visible") return;
-      calendarVisit.current = "idle";
-      cache.clear(); // an externally moved event can also affect other cached days
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      const now = performance.now();
+      if (now - last < 750) return;
+      last = now;
+      calendarVisit.current = false;
+      cache.clear(); // external changes may also affect other cached days
       setReturnRevision(value => value + 1);
     };
-    const visibility = () => { if (document.visibilityState === "hidden") away(); else returned(); };
-    window.addEventListener("blur", away);
+    const visibility = () => {
+      if (document.visibilityState === "hidden") reset();
+      else returned();
+    };
+    // If neither focus nor visibility fires, the first interaction after
+    // launching Calendar also refreshes without interrupting that interaction.
+    const interaction = () => {
+      if (!calendarVisit.current) return;
+      calendarVisit.current = false;
+      returned();
+    };
+    window.addEventListener("blur", reset);
     window.addEventListener("focus", returned);
-    window.addEventListener("pagehide", away);
+    window.addEventListener("pagehide", reset);
     window.addEventListener("pageshow", returned);
+    window.addEventListener("online", returned);
     document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("resume", returned);
+    document.addEventListener("pointerdown", interaction, true);
+    document.addEventListener("keydown", interaction, true);
+    const timer = window.setInterval(returned, 30_000);
     return () => {
-      window.removeEventListener("blur", away);
+      window.clearInterval(timer);
+      window.removeEventListener("blur", reset);
       window.removeEventListener("focus", returned);
-      window.removeEventListener("pagehide", away);
+      window.removeEventListener("pagehide", reset);
       window.removeEventListener("pageshow", returned);
+      window.removeEventListener("online", returned);
       document.removeEventListener("visibilitychange", visibility);
+      document.removeEventListener("resume", returned);
+      document.removeEventListener("pointerdown", interaction, true);
+      document.removeEventListener("keydown", interaction, true);
     };
   }, [cache]);
 
@@ -160,7 +185,7 @@ export default function DailyReview({ settings, service = client }: { settings: 
     setParams({ day: value }, { replace: true });
   }
   function refresh() {
-    calendarVisit.current = "idle";
+    calendarVisit.current = false;
     cache.clear();
     setDetail(null);
     setResult(null);
@@ -227,7 +252,7 @@ export default function DailyReview({ settings, service = client }: { settings: 
           })}
         </ul>
       )}
-      {detail && <EntryDetail event={detail} refreshFailed={!!current?.refreshFailed} close={() => setDetail(null)} onOpenCalendar={() => { calendarVisit.current = "opened"; }} restoreFocus={() => refreshButton.current?.focus({ preventScroll: true })} />}
+      {detail && <EntryDetail event={detail} refreshFailed={!!current?.refreshFailed} close={() => setDetail(null)} onOpenCalendar={() => { calendarVisit.current = true; }} restoreFocus={() => refreshButton.current?.focus({ preventScroll: true })} />}
     </main>
   );
 }

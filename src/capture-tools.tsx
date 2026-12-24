@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { shortcutLink, type Shortcut } from "./domain";
+import { nfcErrorMessage } from "./nfc";
 import { Icon } from "./icons";
 
 type Writer = new () => {
@@ -27,6 +28,7 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [writing, setWriting] = useState(false);
+  const [tone, setTone] = useState<"info" | "success">("info");
   const Writer = (window as Window & { NDEFReader?: Writer }).NDEFReader;
   const url = location.origin + shortcutLink({ ...shortcut, autoLog: instant && !!shortcut.autoLog });
   useEffect(() => {
@@ -42,15 +44,24 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
     pending.current = controller;
     setError("");
     setWriting(true);
-    setStatus("Hold a blank sticker against your phone.");
+    setTone("info");
+    setStatus("Allow NFC if prompted, then hold a blank sticker against the back of your phone. Keep it there until writing finishes.");
+    let timedOut = false;
+    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
     try {
       await new Writer().write({ records: [{ recordType: "url", data: url }] },
         { overwrite: false, signal: controller.signal });
+      setTone("success");
       setStatus("Sticker written. Tap it to test the shortcut.");
-    } catch {
-      setStatus("");
-      if (!controller.signal.aborted) setError("Couldn’t write. Check NFC permissions and use a blank sticker with enough space.");
+    } catch (e) {
+      if (controller.signal.aborted || (e instanceof Error && e.name === "AbortError")) {
+        setStatus(timedOut ? "No write completed in 60 seconds. Try again when you have a blank sticker ready." : "NFC write cancelled.");
+      } else {
+        setStatus("");
+        setError(nfcErrorMessage(e));
+      }
     } finally {
+      window.clearTimeout(timeout);
       pending.current = null;
       setWriting(false);
     }
@@ -78,13 +89,14 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
       : "Opens a draft for review. Anyone with the code or sticker can read the title."}</p>
     <button className="primary wide" disabled={!qr || writing} onClick={download}>Save QR code</button>
     {Writer ? <button className="secondary wide" onClick={writing ? () => pending.current?.abort() : writeTag}>
-      {writing ? "Cancel write" : "Write blank NFC sticker"}</button> :
-      <button className="secondary wide" onClick={async () => {
+      {writing ? "Cancel write" : "Write blank NFC sticker"}</button> : null}
+    {!writing && <button className="quiet wide" onClick={async () => {
         setError("");
+        setTone("info");
         try { await navigator.clipboard.writeText(url); setStatus("Paste the link as a URL in your NFC writer."); }
         catch { setError("Couldn’t copy. Allow clipboard access and retry."); }
       }}><Icon name="copy" />Copy link for NFC writer</button>}
-    {status && <p role="status" className={writing ? "info" : "success"}>{status}</p>}
+    {status && <p role="status" className={tone}>{status}</p>}
     {error && <p role="alert" className="error">{error}</p>}
   </dialog>;
 }

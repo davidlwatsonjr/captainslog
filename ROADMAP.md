@@ -14,7 +14,9 @@ The owner completed the revised submission and prior acceptance checklist. The s
 
 ### P1 — Capture and visual changes during review
 - Owner authorized capture polish, generic installed shortcuts, draft-only sharing and local QR/NFC tools. No change to Google scope usage or event write semantics. See README for usage and the private Drive handoff for deployment evidence.
-- Verify on a physical Android installation after the manifest updates. Exercise all long-press actions, share plain text and a URL, review a scanned draft, and test private Auto-log with a disposable calendar. Check blank sticker write/cancel, existing tag protection, and fallback copy. Confirm refresh/back causes no repeat write. Report material changes if Google requests updated evidence.
+- Owner confirmed physical Android share and QR scanning worked, and the original installed launcher actions appeared. Notes generally positioned well, but keyboard timing and missing launcher icons needed refinement. NFC hardware writing remains unverified (no blank tag available).
+- Refine mobile Notes viewport on keyboard resize; preserve browser-controlled keyboard activation and existing cursor selection. Add ordered, branded Log event / Shortcuts / Daily Review / Settings launcher actions, specific NFC errors, explicit cancellation, 60-second wait limit and link-copy fallback. Regression tests cover reduced viewport, permission errors and cancellation, manifest icon validity and existing Auto-log/share behavior.
+- Retest the updated Android launcher (manifest pickup can lag), Notes with and without prefilled text after launch/refresh and keyboard activation, private Auto-log, and physical blank-tag write/cancel/overwrite protection. Report material changes if Google requests updated evidence.
 - Confirmed URLs remain eligible for one-step logging. Suppressed referrers can obscure origin. Keep private tags under your control.
 
 ### Post-verification backlog

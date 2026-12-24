@@ -25,6 +25,7 @@ import { cleanAuthPath } from "./auth-link";
 import { calendarConnectionError } from "./oauth-result";
 import "./style.css";
 import { Icon } from "./icons";
+import { ReleaseVersion, UpdateNotice } from "./Release";
 // Discard any unrelated query parameters on a share launch, including confirm.
 let share = location.pathname === "/log" && location.hash.startsWith("#share=")
   ? sharedDraft(new URLSearchParams(location.hash.slice(7))) : null;
@@ -290,7 +291,8 @@ function App() {
           <Landing />
         </>
       )}
-      <footer><span>Captain’s Log</span><a href="https://davidlwatsonjr.com/" rel="noopener noreferrer" referrerPolicy="no-referrer">David Watson</a>{user && <a href="/privacy/">Privacy</a>}</footer>
+      <footer><span>Captain’s Log · <ReleaseVersion /></span><a href="https://davidlwatsonjr.com/" rel="noopener noreferrer" referrerPolicy="no-referrer">David Watson</a>{user && <a href="/privacy/">Privacy</a>}</footer>
+      <UpdateNotice />
     </>
   );
 }

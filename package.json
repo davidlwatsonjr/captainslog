@@ -14,7 +14,7 @@
     "test:capture": "vite build --config tests/capture.config.mjs && node scripts/capture-evidence.mjs"
   },
   "dependencies": {
-    "firebase": "^12.9.0",
+    "firebase": "^13.5.1",
     "qrcode.react": "4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@firebase/rules-unit-testing": "^5.0.2",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

@@ -141,3 +141,28 @@ await visualAudit(async ({ page, origin, capture }) => {
   assert.ok(await page.getByRole('button', { name: 'Refresh' }).evaluate(el => el === document.activeElement));
 
 }, { dist: 'visual-fixture' });
+
+if (process.env.VISUAL_BASELINE !== '1') {
+  await visualAudit(async ({page, origin, capture, width}) => {
+    await page.goto(origin + '/');
+    const footer = page.getByRole('contentinfo');
+    const identity = footer.locator('.footer-identity');
+    const policy = footer.getByRole('link', {name:'Privacy Policy', exact:true});
+    const signature = footer.getByRole('link', {name:'David Watson', exact:true});
+    await identity.waitFor({state:'visible'});
+    assert.equal(await identity.locator('[data-build]').count(), 1);
+    assert.deepEqual(await footer.getByRole('link').allTextContents(), ['Privacy Policy','David Watson']);
+    assert.equal(await policy.getAttribute('href'), '/privacy/');
+    assert.equal(await signature.getAttribute('href'), 'https://davidlwatsonjr.com/');
+    const [box,p,s] = await Promise.all([identity.boundingBox(),policy.boundingBox(),signature.boundingBox()]);
+    assert.ok(box && p && s && p.height >= 44 && s.height >= 44);
+    assert.ok(p.x + p.width <= s.x + 1 && Math.abs(p.y-s.y) <= 2);
+    assert.ok(width === 320 ? box.y + box.height <= p.y + 1 : Math.abs(box.y + box.height/2 - p.y - p.height/2) <= 2);
+    await policy.focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await signature.evaluate(el => el === document.activeElement));
+    const report = await new AxeBuilder({page}).include('.portfolio-footer').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+    assert.deepEqual(report.violations.map(v => v.id), []);
+    await capture('app-footer');
+  }, { outputSubdir: 'footer' });
+}

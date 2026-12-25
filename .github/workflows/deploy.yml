@@ -12,8 +12,8 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -29,7 +29,7 @@ jobs:
         env:
           VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash scripts/visual-baseline.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: visual-evidence
@@ -40,10 +40,11 @@ jobs:
           if-no-files-found: warn
       - run: npm ci && npm test
         working-directory: server
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
+          problem-matcher: true
       - run: npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-captainslog "npm run test:rules"
   api:
     if: github.ref == 'refs/heads/main'
@@ -62,7 +63,7 @@ jobs:
       DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Verify isolated deployment configuration
         run: |
           set -euo pipefail
@@ -70,15 +71,16 @@ jobs:
           test "$RUNTIME_SA" = "captainslog-database-user@${PROJECT_ID}.iam.gserviceaccount.com" || { echo "::error::Incorrect runtime service account"; exit 1; }
           : "${WIF_PROVIDER:?Set GCP_WORKLOAD_IDENTITY_PROVIDER}"
           jq -e --arg project "$PROJECT_ID" '.projectId == $project and (.firebase.apiKey|length>0) and (.firebase.appId|length>0) and (.googleClientId|length>0)' config/production.json >/dev/null || { echo "::error::Complete public Firebase web config and Calendar OAuth client ID in config/production.json."; exit 1; }
-      - uses: google-github-actions/auth@v3
+      - uses: google-github-actions/auth@v3.1.0
         with:
           project_id: ${{ env.PROJECT_ID }}
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
-      - uses: actions/setup-node@v4
+      - uses: google-github-actions/setup-gcloud@v3.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
+          package-manager-cache: false
       - name: Publish Firestore rules
         run: npx --yes firebase-tools@15.40.0 deploy --project "$PROJECT_ID" --only firestore:rules --non-interactive
       - name: Deploy and verify Cloud Run service
@@ -120,8 +122,8 @@ jobs:
     needs: api
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -140,10 +142,11 @@ jobs:
           test -f dist/404.html
           test -f dist/CNAME
           test -f dist/privacy/index.html
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: dist
+          include-hidden-files: true
   pages:
     needs: build
     runs-on: ubuntu-latest
@@ -155,4 +158,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1

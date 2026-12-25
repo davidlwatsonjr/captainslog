@@ -20,7 +20,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             server/package-lock.json
-      - run: npm ci && npm test && npm run build
+      - run: npm ci --engine-strict && npm test && npm run build
       - name: Install Chromium for visual checks
         run: npx playwright install --with-deps chromium
       - run: npm run build:visual
@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           problem-matcher: true
-      - run: npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-captainslog "npm run test:rules"
+      - run: npx --yes firebase-tools@15.40.0 emulators:exec --only auth,firestore --project demo-captainslog "npm run test:rules"
   api:
     if: github.ref == 'refs/heads/main'
     needs: checks
@@ -127,7 +127,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --engine-strict --no-audit --no-fund
       - name: Build production Pages site
         env:
           VITE_API_BASE_URL: ${{ needs.api.outputs.url }}

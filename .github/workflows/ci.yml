@@ -15,7 +15,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             server/package-lock.json
-      - run: npm ci
+      - run: npm ci --engine-strict
       - run: npm test
       - run: npm run build
       - name: Install Chromium for visual checks
@@ -35,11 +35,11 @@ jobs:
             visual-base/
             visual-diff/
           if-no-files-found: warn
-      - run: npm ci && npm test
+      - run: npm ci --engine-strict && npm test
         working-directory: server
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           problem-matcher: true
-      - run: npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-captainslog "npm run test:rules"
+      - run: npx --yes firebase-tools@15.40.0 emulators:exec --only auth,firestore --project demo-captainslog "npm run test:rules"

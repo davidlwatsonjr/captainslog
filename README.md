@@ -8,7 +8,7 @@ See [roadmap](ROADMAP.md), [spec](docs/SPEC.md), [glossary](GLOSSARY.md), [ADRs]
 
 ## Local development
 
-Node.js 24 and npm required. From repo root (Windows cmd):
+Node.js 24.12.0 or later on the Node 24 line and npm required (Firebase SDK minimum). From repo root (Windows cmd):
 ```bat
 copy .env.example .env.local
 npm ci

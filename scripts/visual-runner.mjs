@@ -11,8 +11,8 @@ export const viewports = [
 ];
 
 // Capture only local, synthetic state; no production traffic or persisted user data.
-export async function visualAudit(scenario, { themes = ['light', 'dark'], dist = 'dist', serviceWorkers = 'block' } = {}) {
-  const output = resolve(process.env.VISUAL_DIR || 'visual-report');
+export async function visualAudit(scenario, { themes = ['light', 'dark'], dist = 'dist', serviceWorkers = 'block', outputSubdir = '' } = {}) {
+  const output = resolve(process.env.VISUAL_DIR || 'visual-report', outputSubdir);
   const port = process.env.VISUAL_PORT || '4180';
   const origin = 'http://127.0.0.1:' + port;
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', port,

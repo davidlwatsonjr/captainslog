@@ -291,7 +291,11 @@ function App() {
           <Landing />
         </>
       )}
-      <footer><span>Captain’s Log · <ReleaseVersion /></span><a href="https://davidlwatsonjr.com/" rel="noopener noreferrer" referrerPolicy="no-referrer">David Watson</a>{user && <a href="/privacy/">Privacy</a>}</footer>
+      <footer className="app-footer portfolio-footer">
+        <span className="footer-identity">Captain’s Log · <ReleaseVersion /></span>
+        <a href="/privacy/">Privacy Policy</a>
+        <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer" referrerPolicy="no-referrer">David Watson</a>
+      </footer>
       <UpdateNotice />
     </>
   );

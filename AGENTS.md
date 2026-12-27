@@ -22,3 +22,10 @@
 ## Portfolio app footer
 
 - Follow the Portfolio App Footer Design Standard (private Google Drive Projects > Project Index). Keep app name, running version and short build, Privacy Policy, then David Watson linked to his website. Split desktop layout; centered metadata and links on separate rows at narrow widths. Preserve theme colors, link focus, privacy access before sign-in, and existing release stamping. No tagline or shared runtime dependency.
+
+## Release automation
+
+- Never manually change existing package or lockfile version fields in feature PRs. Use Conventional Commit/PR titles and unique, append-only `release-notes/<issue-or-feature>.json` files for approved user-facing summaries. See [release-notes/README.md](release-notes/README.md).
+- Production release tags and GitHub Releases are authoritative; existing package versions are only local/initial baselines. Every successful production deployment receives a distinct semantic version (patch for maintenance, minor for features, major only for approved breaking changes or v1 readiness). The serialized deployment calculates and stamps the version and full SHA; publish only after verifying production. Never commit generated release metadata or move a release tag.
+
+- The What's New and Coming Soon views use only the build's curated release metadata, never raw issue text or browser GitHub credentials. Preserve accessibility, safe explicit updates and offline behavior. A public roadmap entry requires an owner-approved public summary and the `public-roadmap` label.

@@ -104,3 +104,5 @@ Run `npm run build:visual` and `npm run test:visual` after installing Chromium (
 - Prefilled entries focus six-row Notes at the end, with a blank paragraph when space permits. Trailing whitespace is trimmed on submission. The layout resizes with the on-screen keyboard on compatible Android browsers, and Notes is realigned when its visible viewport shrinks while focused. The browser may require a tap to open the keyboard after a direct launch or refresh.
 
 Run `npm run test:capture` for isolated Chromium capture checks with fake account, Calendar and NFC services. They use a real share POST and service worker. The fixture is excluded from production. Check the installed OS share sheet, icon shortcuts and physical tag writing separately.
+
+Release automation, user-facing notes and the curated public roadmap: see [release-notes/README.md](release-notes/README.md).

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ReleaseHistory } from './ReleaseHistory';
 import { sameRelease, shortBuild, validRelease, type Release } from "./release-domain";
 
 declare const __APP_RELEASE__: Release;
@@ -6,7 +7,7 @@ const current = __APP_RELEASE__;
 
 export function ReleaseVersion() {
   return <span className="release-version" data-release={current.version} data-build={current.build}
-    title={"Build " + current.build}>v{current.version} · {shortBuild(current.build)}</span>;
+    title={"Build " + current.build}>v{current.version} · {shortBuild(current.build)} · <ReleaseHistory release={current} /></span>;
 }
 
 export function UpdateNotice() {
@@ -63,6 +64,7 @@ export function UpdateNotice() {
     <div role="status"><strong>Update available</strong><span>v{latest.version} · {shortBuild(latest.build)}</span>
       <p>{error ? "Reconnect to update, then try again." : checkingUpdate ? "Updating…" : "Refresh when you’re ready. Unsaved changes may be lost."}</p></div>
     <div className="release-actions">
+      <ReleaseHistory release={latest} pending disabled={checkingUpdate} />
       <button type="button" className="primary" disabled={checkingUpdate} onClick={update}>{checkingUpdate ? "Updating…" : "Update now"}</button>
       <button type="button" className="secondary" disabled={checkingUpdate} onClick={() => setDismissed(latest.build)}>Later</button>
     </div>

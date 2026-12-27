@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  issues: read
 concurrency:
   group: captainslog-production
   cancel-in-progress: false
@@ -121,15 +122,33 @@ jobs:
   build:
     needs: api
     runs-on: ubuntu-latest
+    outputs:
+      release_plan: ${{ steps.release.outputs.plan }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
           cache: npm
+      - name: Prepare production release
+        id: release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node --test scripts/release-contract.node.mjs
+          if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            node scripts/release.mjs check "$BEFORE_SHA"
+          fi
+          node scripts/release.mjs prepare v frontend
       - run: npm ci --engine-strict --no-audit --no-fund
       - name: Build production Pages site
         env:
+          APP_RELEASE_PLAN_FILE: .release-plan.json
           VITE_API_BASE_URL: ${{ needs.api.outputs.url }}
         run: |
           set -euo pipefail
@@ -159,3 +178,26 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5.0.1
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, pages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_PLAN: ${{ needs.build.outputs.release_plan }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify production release identity
+        run: node scripts/release.mjs verify https://captainslog.davidlwatsonjr.com/
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs publish

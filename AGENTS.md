@@ -29,3 +29,7 @@
 - Production release tags and GitHub Releases are authoritative; existing package versions are only local/initial baselines. Every successful production deployment receives a distinct semantic version (patch for maintenance, minor for features, major only for approved breaking changes or v1 readiness). The serialized deployment calculates and stamps the version and full SHA; publish only after verifying production. Never commit generated release metadata or move a release tag.
 
 - The What's New and Coming Soon views use only the build's curated release metadata, never raw issue text or browser GitHub credentials. Preserve accessibility, safe explicit updates and offline behavior. A public roadmap entry requires an owner-approved public summary and the `public-roadmap` label.
+
+## Issue comment automation
+
+- Add the standalone `<!-- codex-managed-issue -->` marker to the body of issues created with ChatGPT for the owner. When posting issue comments through the owner's connected GitHub account as an agent, include `<!-- codex-generated-comment -->` to prevent self-triggering. Follow [the issue-agent operating guide](docs/ISSUE_AGENT.md); normal PR review, explicit merge/deploy authorization and owner acceptance remain mandatory. The event-driven workflow is opt-in per repository; portfolio rollout is tracked in davidlwatsonjr/arcade#68.

@@ -18,6 +18,7 @@
     main { max-width:760px; margin:auto; padding:24px max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
     main > a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; font-weight:650; }
     h1 { font-size:clamp(28px,5vw,36px); letter-spacing:-.04em; line-height:1.13; margin:8px 0 18px; }
+    h2 { font-size:20px; line-height:1.3; letter-spacing:-.02em; margin:0 0 12px; }
     section { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:0 2px 4px #12304b06,0 10px 30px #12304b08; }
     p { margin:0 0 20px; overflow-wrap:anywhere; } p:last-child { margin-bottom:0; }
     a { color:var(--link); overflow-wrap:anywhere; text-underline-offset:3px; }
@@ -44,10 +45,8 @@
           second confirmation. Detected external referrals, embedded contexts,
           invalid selections and reconnect drafts require review; background tabs
           wait for visibility. A website can suppress referrer information, so only
-          open confirmed links you trust. Ordinary links open a draft for review. Calendar access is authorized separately; refresh
-          credentials stay encrypted on the server and are used to obtain
-          short-lived access tokens. We do not copy calendar event history into
-          Firestore.
+          open confirmed links you trust. Ordinary links open a draft for review.
+          Calendar access is authorized separately.
         </p>
         <p>
           When you share text or a URL to the installed app, it opens a draft for
@@ -84,6 +83,29 @@
           sign-in completes. A shortcut installation can request a manifest containing the shortcut title and ID;
           custom notes, location and calendar overrides are not sent to that endpoint.
           Cloud infrastructure may retain diagnostic request metadata under its logging retention settings.
+        </p>
+        <h2 id="data-protection">Protection of sensitive data</h2>
+        <p>
+          We use HTTPS (TLS) to encrypt Google user data and other personal
+          information in transit between your browser, our service and Google
+          APIs. Data stored in Firestore is encrypted at rest by Google Cloud.
+          Google Calendar refresh tokens are additionally encrypted with
+          AES-256-GCM before storage, bound to your account, with the encryption
+          key kept separately in Google Cloud Secret Manager. Our server uses
+          refresh tokens to obtain short-lived Calendar access tokens. Neither
+          Calendar access nor refresh tokens are sent to your browser.
+        </p>
+        <p>
+          Private API requests require verified Firebase authentication.
+          Firestore security rules restrict access to preferences and shortcuts
+          to the signed-in account owner and deny browser access to stored
+          Calendar credentials. Calendar authorization uses single-use,
+          time-limited authorization records and account-bound completion checks.
+          We minimize retention of sensitive Calendar data: event history stays
+          in Google Calendar, and review results are held temporarily in browser
+          memory rather than copied into persistent storage. Application
+          diagnostic messages omit credentials and event content; cloud
+          infrastructure may retain request metadata as described above.
         </p>
         <p>
           Your preferences and shortcuts are retained until deleted.

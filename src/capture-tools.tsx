@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { shortcutLink, type Shortcut } from "./domain";
 import { nfcErrorMessage } from "./nfc";
 import { Icon } from "./icons";
+import { useBackdropDismiss } from "./dialog-dismiss";
 
 type Writer = new () => {
   write(message: { records: { recordType: "url"; data: string }[] },
@@ -29,6 +30,8 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
   const [error, setError] = useState("");
   const [writing, setWriting] = useState(false);
   const [tone, setTone] = useState<"info" | "success">("info");
+  const dismiss = () => { if (!pending.current) modal.current?.close(); };
+  const backdrop = useBackdropDismiss(dismiss);
   const Writer = (window as Window & { NDEFReader?: Writer }).NDEFReader;
   const url = location.origin + shortcutLink({ ...shortcut, autoLog: instant && !!shortcut.autoLog });
   useEffect(() => {
@@ -73,11 +76,13 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
     link.download = instant ? "captains-log-auto.png" : "captains-log-draft.png";
     link.click();
   }
-  return <dialog ref={modal} className="panel review-dialog code-dialog" aria-labelledby="code-heading" onClose={close}>
+  return <dialog ref={modal} className="panel review-dialog code-dialog" aria-labelledby="code-heading" onClose={close} {...backdrop}
+    onCancel={event => { if (pending.current) event.preventDefault(); }}>
     <div className="section-heading review-detail-heading">
       <h2 id="code-heading">QR code &amp; NFC</h2>
-      <button className="quiet" aria-label="Close" onClick={() => modal.current?.close()}><Icon name="close" /></button>
+      <button type="button" className="quiet" aria-label="Close QR and NFC" disabled={writing} onClick={dismiss}><Icon name="close" /></button>
     </div>
+    <div className="dialog-content" role="region" aria-label="QR and NFC options" tabIndex={0}>
     <p className="code-title">{shortcut.title}</p>
     {failed ? <p className="error" role="alert">QR unavailable. Reopen to retry.</p> :
       qr ? <qr.QRCodeCanvas key={url} value={url} size={768} style={{ width: "100%", height: "auto" }} marginSize={4} level="M" ref={canvas}
@@ -98,5 +103,7 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
       }}><Icon name="copy" />Copy link for NFC writer</button>}
     {status && <p role="status" className={tone}>{status}</p>}
     {error && <p role="alert" className="error">{error}</p>}
+    </div>
+    <div className="dialog-actions"><button type="button" className="primary" disabled={writing} onClick={dismiss}>Done</button></div>
   </dialog>;
 }

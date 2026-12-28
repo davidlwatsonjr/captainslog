@@ -297,7 +297,7 @@ footer a { display: inline-flex; min-height: 44px; align-items: center; color: v
 .review-note-text ol { list-style: decimal; }
 .review-note-text pre { white-space: pre-wrap; }
 .review-note-text blockquote { border-left: 3px solid var(--border); padding-left: 10px; }
-.review-dialog > .quiet { margin-top: 10px; }
+.review-dialog .dialog-content > .quiet { margin-top: 10px; }
 body:has(.review-dialog[open]) { overflow: hidden; }
 @media (max-width: 370px) {
   .header-inner { padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); gap: 4px; }
@@ -362,3 +362,11 @@ body:has(.review-dialog[open]) { overflow: hidden; }
   .portfolio-footer a { justify-self: end; }
   .portfolio-footer a:last-child { justify-self: start; }
 }
+
+.review-dialog .dialog-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.review-dialog .dialog-actions button { min-height: 44px; min-width: 88px; }
+
+.review-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+.review-dialog .review-detail-heading,.review-dialog .dialog-actions { flex:none; }
+.review-dialog .dialog-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.review-dialog .dialog-content:focus-visible { outline-offset:-3px; }

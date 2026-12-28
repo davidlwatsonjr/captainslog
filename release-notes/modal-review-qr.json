@@ -1,0 +1,1 @@
+{"type":"fix","summary":"Dismiss Review details and QR and NFC tools consistently, with accidental closure blocked during an NFC write."}

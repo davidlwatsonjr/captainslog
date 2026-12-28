@@ -66,12 +66,32 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await button(/Copy link for NFC writer/).waitFor();
   await page.evaluate(() => window.nfcMode = 'waiting');
   await button(/Write blank/).click();
+  if(process.env.VISUAL_BASELINE !== '1'){
+    const dialog=page.getByRole('dialog');
+    assert.ok(await dialog.getByRole('button',{name:'Close QR and NFC'}).isDisabled());
+    assert.ok(await dialog.getByRole('button',{name:'Done',exact:true}).isDisabled());
+    await page.keyboard.press('Escape');
+    await page.mouse.click(2,2);
+    assert.ok(await dialog.isVisible());
+  }
   await button(/Cancel write/).click();
   await page.getByText('NFC write cancelled.').waitFor();
   assert.equal(await page.getByRole('alert').count(), 0);
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({state:'hidden'});
   assert.ok(await trigger.evaluate(e => e === document.activeElement));
+  if(process.env.VISUAL_BASELINE !== '1'){
+    for(const method of ['icon','footer','backdrop']){
+      await trigger.click();
+      const dialog=page.getByRole('dialog');
+      await dialog.waitFor();
+      if(method==='icon') await dialog.getByRole('button',{name:'Close QR and NFC'}).click();
+      else if(method==='footer') await dialog.getByRole('button',{name:'Done',exact:true}).click();
+      else await page.mouse.click(2,2);
+      await dialog.waitFor({state:'hidden'});
+      assert.ok(await trigger.evaluate(e=>e===document.activeElement));
+    }
+  }
   await page.goto(url);
   await logged.waitFor();
   await page.reload({waitUntil:"domcontentloaded"});

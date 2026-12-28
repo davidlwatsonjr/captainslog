@@ -10,7 +10,7 @@ Updated 2026-12-24 · target: public v1 · Captain’s Log confirmed.
 
 ## P0 — Monitor the existing verification case
 
-The owner completed the revised submission and prior acceptance checklist. The submitted screenshot shows homepage and branding complete, privacy under review, and functionality, appropriate access and minimum scopes still pending. Monitor [Verification Center](https://console.cloud.google.com/auth/verification?project=davidlwatsonjr-captainslog) and respond in the existing case. Record approval and verify a fresh external grant without a warning before public launch. Preserve existing scopes and read-only Review. Older pending-submission notes below are historical.
+The owner completed the revised submission and prior acceptance checklist. Complete the privacy-policy data protection disclosure follow-up, verify the updated policy at the existing public URL before resubmitting the existing verification request and replying directly to the verification email, then resume monitoring. Monitor [Verification Center](https://console.cloud.google.com/auth/verification?project=davidlwatsonjr-captainslog) and respond in the existing case. Record approval and verify a fresh external grant without a warning before public launch. Preserve existing scopes and read-only Review. Older pending-submission notes below are historical.
 
 ### P1 — Capture and visual changes during review
 - Owner authorized capture polish, generic installed shortcuts, draft-only sharing and local QR/NFC tools. No change to Google scope usage or event write semantics. See README for usage and the private Drive handoff for deployment evidence.

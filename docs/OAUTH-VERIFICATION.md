@@ -4,7 +4,7 @@ Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials 
 
 ## Current status
 
-The owner confirmed the revised materials were submitted. Google review is in progress. Monitor the existing case and respond to follow-ups. The earlier preparation instructions below are retained for reference. Installed navigation, draft-only text/URL sharing and local QR/NFC links use the same existing Calendar features. Confirmed codes can log immediately under the same eligibility rules as bookmarks.
+The owner confirmed the revised materials were submitted. Google review is in progress. The privacy policy now describes protection of sensitive data explicitly: HTTPS in transit, Firestore encryption at rest, additional account-bound AES-256-GCM token encryption, restricted client access and minimized retention. Verify the updated static policy at the existing public URL after deployment. Follow the active case instructions: resubmit the existing verification request in Cloud Console using the updated policy at the current URL, then reply directly to the verification email confirming the fix. Only update the consent-screen privacy URL if it changes. Keep the existing scopes and case. See [Google’s privacy policy guidance](https://support.google.com/cloud/answer/13806988). The earlier preparation instructions below are retained for reference. Installed navigation, draft-only text/URL sharing and local QR/NFC links use the same existing Calendar features. Confirmed codes can log immediately under the same eligibility rules as bookmarks.
 
 ## Submission preparation record
 

@@ -4,6 +4,7 @@ import { api, ApiError, connect } from "./firebase";
 import type { Calendar, Settings } from "./domain";
 import { createReviewCache, dayBounds, eventDetails, safeCalendarLink, shiftDay, todayKey, type ReviewEvent } from "./review-domain";
 import { Icon } from "./icons";
+import { useBackdropDismiss } from "./dialog-dismiss";
 import SelectField from "./select-field";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not load your log. Try again.";
@@ -43,6 +44,7 @@ function formattedNotes(value: string): ReactNode {
 
 function EntryDetail({ event, close, restoreFocus, refreshFailed }: { event: ReviewEvent; close: () => void; restoreFocus: () => void; refreshFailed: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdrop = useBackdropDismiss(() => dialog.current?.close());
   const details = eventDetails(event);
   const link = safeCalendarLink(event.htmlLink);
   const notes = useMemo(() => formattedNotes(event.description || ""), [event.description]);
@@ -53,11 +55,12 @@ function EntryDetail({ event, close, restoreFocus, refreshFailed }: { event: Rev
     return () => { if (element.open) element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); else restoreFocus(); };
   }, []);
   return (
-    <dialog className="panel review-dialog" ref={dialog} aria-labelledby="entry-detail-title" onClose={close}>
+    <dialog className="panel review-dialog" ref={dialog} aria-labelledby="entry-detail-title" onClose={close} {...backdrop}>
       <div className="section-heading review-detail-heading">
         <h2 id="entry-detail-title">{title(event)}</h2>
         <button className="quiet" autoFocus onClick={() => dialog.current?.close()} aria-label="Close entry"><Icon name="close" /></button>
       </div>
+      <div className="dialog-content" role="region" aria-label="Entry details" tabIndex={0}>
       {refreshFailed && <p className="muted" role="status">Could not refresh this entry. Close details and use Refresh to retry.</p>}
       <dl className="review-detail-meta">
         <div><dt>Date</dt><dd>{details.date}</dd></div>
@@ -70,6 +73,8 @@ function EntryDetail({ event, close, restoreFocus, refreshFailed }: { event: Rev
         {event.description ? <div className="review-note-text">{notes}</div> : <p className="muted">No notes.</p>}
       </div>
       {link && <a className="quiet" href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open in Google Calendar <Icon name="external" /></a>}
+      </div>
+      <div className="dialog-actions"><button type="button" className="primary" onClick={() => dialog.current?.close()}>Close</button></div>
     </dialog>
   );
 }

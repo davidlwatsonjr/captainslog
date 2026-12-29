@@ -1,3 +1,4 @@
+import { showBackDialog } from './modal-history.js';
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, ApiError, connect } from "./firebase";
@@ -51,7 +52,7 @@ function EntryDetail({ event, close, restoreFocus, refreshFailed }: { event: Rev
   useEffect(() => {
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
+    showBackDialog(element);
     return () => { if (element.open) element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); else restoreFocus(); };
   }, []);
   return (

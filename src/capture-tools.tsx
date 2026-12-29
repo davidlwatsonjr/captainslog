@@ -1,3 +1,4 @@
+import { showBackDialog } from './modal-history.js';
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { shortcutLink, type Shortcut } from "./domain";
@@ -36,7 +37,7 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
   const url = location.origin + shortcutLink({ ...shortcut, autoLog: instant && !!shortcut.autoLog });
   useEffect(() => {
     const dialog = modal.current!;
-    dialog.showModal();
+    showBackDialog(dialog);
     import("qrcode.react").then(setQr).catch(() => setFailed(true));
     return () => { pending.current?.abort(); dialog.close(); };
   }, []);

@@ -30,14 +30,16 @@ await visualAudit(async ({ page, origin, capture }) => {
   assert.ok(await entry.evaluate(el => el === document.activeElement));
   // Baseline captures compare appearance, not behavior added in the candidate.
   if (process.env.VISUAL_BASELINE === '1') return;
-  for (const method of ['icon','footer','backdrop']) {
+  for (const method of ['icon','footer','backdrop','back']) {
     await entry.click();
     const modal=page.getByRole('dialog',{name:'Completed a maintenance project'});
     await modal.waitFor();
     if(method==='icon') await modal.getByRole('button',{name:'Close entry'}).click();
     else if(method==='footer') await modal.getByRole('button',{name:'Close',exact:true}).click();
+    else if(method==='back'){const url=page.url();await page.goBack();assert.equal(page.url(),url);}
     else await page.mouse.click(2,2);
     await modal.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
     assert.ok(await entry.evaluate(el => el === document.activeElement));
   }
   const counts = () => page.evaluate(() => ({

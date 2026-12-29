@@ -81,14 +81,16 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await page.getByRole('dialog').waitFor({state:'hidden'});
   assert.ok(await trigger.evaluate(e => e === document.activeElement));
   if(process.env.VISUAL_BASELINE !== '1'){
-    for(const method of ['icon','footer','backdrop']){
+    for(const method of ['icon','footer','backdrop','back']){
       await trigger.click();
       const dialog=page.getByRole('dialog');
       await dialog.waitFor();
       if(method==='icon') await dialog.getByRole('button',{name:'Close QR and NFC'}).click();
       else if(method==='footer') await dialog.getByRole('button',{name:'Done',exact:true}).click();
+      else if(method==='back'){const url=page.url();await page.goBack();assert.equal(page.url(),url);}
       else await page.mouse.click(2,2);
       await dialog.waitFor({state:'hidden'});
+      await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
       assert.ok(await trigger.evaluate(e=>e===document.activeElement));
     }
   }

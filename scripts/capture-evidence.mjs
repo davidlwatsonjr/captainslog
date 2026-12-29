@@ -73,6 +73,10 @@ await visualAudit(async ({page, origin, capture, width}) => {
     await page.keyboard.press('Escape');
     await page.mouse.click(2,2);
     assert.ok(await dialog.isVisible());
+    const pendingUrl=page.url();
+    await page.goBack();
+    assert.equal(page.url(),pendingUrl);
+    assert.ok(await dialog.isVisible(), 'Back must not interrupt a pending NFC write');
   }
   await button(/Cancel write/).click();
   await page.getByText('NFC write cancelled.').waitFor();

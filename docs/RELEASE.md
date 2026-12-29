@@ -1,8 +1,10 @@
 # Release checklist
 
-## P0 — Active Google review
+## P0 — Google verification (approved 2026-12-29)
 - [x] Owner reports the prior checklist and replacement submission complete. Google confirmed receipt. See ROADMAP.md for status.
-- [ ] Monitor the existing case, address follow-ups and verify a fresh external grant without a warning after approval. Keep the existing Calendar scopes and read-only Review.
+- [x] Google approved the OAuth verification request on 2026-12-29, after the privacy-policy follow-up.
+- [ ] Verify a fresh external grant without the unverified-app warning. Keep the existing Calendar scopes and read-only Review.
+- [ ] Confirm the status of `calendar.calendarlist.readonly` in Data Access; the approval notice names only `calendar.events`.
 - [ ] Recheck the new capture paths below on a physical device. Use the following reusable checklist for release validation.
 
 ## Infrastructure
@@ -34,7 +36,7 @@
 
 - [ ] Daily review: PR CI and deploy smoke tests; open /review directly and after email sign-in/OAuth reconnect. Confirm readable shared calendars, default/fallback, DST/day navigation, recurring/all-day/multi-day entries, location, formatting, safe link, close/Escape/focus and 320px desktop/mobile light/dark. Confirm cache reuse, refresh, empty/error/reconnect states, account switch and no Calendar writes during review.
 - [x] Owner approved Daily Review production testing and revised privacy wording, accepting the pending verification risk. No new scopes or infrastructure changes.
-- [ ] Proactively reconcile the active review with revised explanations and final-build Review demo (P0 above).
+- [x] Owner submitted the revised explanations and Review demo; Google approved the request (P0 above).
 - [ ] Verify automatic start on default/query/shortcut duration, duration changes before and after manually setting start, explicit offset=0 and nonzero offsets, saved zero offset, midnight/DST, OAuth reconnect and retry. No UI layout changes.
 
 - [ ] Check installed capture on Android using the P1 device checklist in ROADMAP.md. Verify receipt reload returns to an empty form and a failed request retains its original retry ID. Owner accepted Android share, QR scanning, Notes keyboard positioning, visible launcher icons and NFC UI/fallback. Test native NFC writing when a blank tag is available.

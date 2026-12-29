@@ -1,6 +1,6 @@
 # ADR 0004: Read-only daily review using existing Calendar grants
 
-Accepted for production testing on 2026-12-22. Supersedes the no-history-listing decision in ADR 0003. Google verification remains pending.
+Accepted for production testing on 2026-12-22. Supersedes the no-history-listing decision in ADR 0003. Google verification was pending at acceptance and was approved on 2026-12-29.
 
 Use the existing authenticated API for `calendarList.list` with reader access and `events.list` with a bounded local-day interval, recurrence expansion, start-time ordering and pagination. Preserve writer-only calendars for logging. Send the read request parameters in a POST body to avoid exposing calendar IDs or dates in Cloud Run request URLs; the upstream request is GET only. Use minimal event fields and sanitized errors. OAuth scopes and credential storage remain unchanged.
 

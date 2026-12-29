@@ -10,7 +10,7 @@ Updated 2026-12-29 · target: public v1 · Captain’s Log confirmed.
 
 ## P0 — Confirm a fresh external grant (Google verification approved)
 
-Google approved the OAuth verification request on 2026-12-29, after the 2026-12-28 privacy-policy data protection follow-up (PR #41). External approval no longer blocks public v1. The approval notice names `calendar.events`; it does not mention `calendar.calendarlist.readonly`, so confirm that scope's status in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog).
+Google approved the OAuth verification request on 2026-12-29, after the 2026-12-28 privacy-policy data protection follow-up (PR #41). External approval no longer blocks public v1. The owner confirmed in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog) that the app's data access is verified: `calendar.events` is the only sensitive scope and is approved; `calendar.calendarlist.readonly` is non-sensitive and needs no approval.
 
 Remaining before public launch: verify a fresh external grant without the unverified-app warning (CL-001, #18) and complete the release security and privacy acceptance (CL-002, #19). New scopes or OAuth consent-screen configuration changes require a new verification request. Pending-review notes in the phase history below are historical.
 

@@ -6,7 +6,7 @@ Project: davidlwatsonjr-captainslog (25670161211). Status: **approved by Google 
 
 - 2026-12-28: Google asked for explicit data protection disclosures in the privacy policy. PR #41 added them and the owner replied to the case.
 - 2026-12-29: Google approved the OAuth App Verification request. The notice names one scope, `calendar.events`.
-- To confirm: the notice does not mention `calendar.calendarlist.readonly`, which the app also requests. Check its status in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog).
+- 2026-12-29: The owner confirmed in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog) that the app's data access is verified. `calendar.events` is the only sensitive scope. `calendar.calendarlist.readonly` and the identity scopes (`openid`, email, profile) are non-sensitive and need no approval.
 - To confirm: a fresh external account can grant access without the unverified-app warning.
 
 **Keeping the approval valid:** new scopes or any change to the OAuth consent-screen configuration require a new verification request. Keep project owner and editor accounts current so Google's notices are received.

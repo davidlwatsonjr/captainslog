@@ -3,7 +3,7 @@ export const app = {}, auth = {}, configured = true, apiBase = '';
 export const isEmailLink = () => false;
 export const onAuthStateChanged = (_, cb) => { cb({uid:'fixture'}); };
 export const getFirestore = () => ({});
-export const doc = () => 'settings', query = () => 'shortcuts';
+export const doc = (_, ...path) => path.includes('shortcuts') ? path.at(-1) : 'settings', query = () => 'shortcuts';
 export const collection = orderByStub, orderBy = orderByStub;
 function orderByStub() {}
 export function onSnapshot(ref, _, cb) {
@@ -20,9 +20,16 @@ export async function api(path, method, payload) {
     sessionStorage.writes = JSON.stringify(writes);
     return {summary:payload.event.summary, htmlLink:'https://calendar.google.com/'};
   }
+  if (method === 'DELETE' && ['connection', 'account'].includes(path)) return record(path);
   throw Error('Unexpected API call');
 }
+// Destructive calls are only recorded, so tests can assert exactly what was requested.
+function record(action) {
+  sessionStorage.removed = JSON.stringify([...JSON.parse(sessionStorage.removed || '[]'), action]);
+}
+export const deleteDoc = async id => record('shortcut:' + id);
+export const signOut = async () => record('sign-out');
 function unavailable() { throw Error('Unavailable in fixture'); }
-export {unavailable as login, unavailable as signOut, unavailable as savedEmail, unavailable as sendEmailLink,
+export {unavailable as login, unavailable as savedEmail, unavailable as sendEmailLink,
  unavailable as finishEmailLink, unavailable as connect, unavailable as serverTimestamp, unavailable as setDoc,
- unavailable as addDoc, unavailable as updateDoc, unavailable as deleteDoc};
+ unavailable as addDoc, unavailable as updateDoc};

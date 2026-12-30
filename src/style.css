@@ -370,3 +370,7 @@ body:has(.review-dialog[open]) { overflow: hidden; }
 .review-dialog .review-detail-heading,.review-dialog .dialog-actions { flex:none; }
 .review-dialog .dialog-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
 .review-dialog .dialog-content:focus-visible { outline-offset:-3px; }
+
+.confirm-dialog { max-width: 420px; }
+.confirm-dialog p { margin: 0; overflow-wrap: anywhere; }
+.confirm-dialog .dialog-actions { flex-wrap: wrap; gap: 8px; }

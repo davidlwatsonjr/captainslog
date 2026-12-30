@@ -46,6 +46,7 @@ import DailyReview from "./review";
 import { keepNotesVisible } from "./notes-focus";
 import { notesForAppend } from "./capture";
 import CaptureTools from "./capture-tools";
+import ConfirmDialog from "./confirm-dialog";
 import MinutesInput from "./minutes-input";
 const db = app ? getFirestore(app) : null;
 const message = (e: unknown) =>
@@ -137,7 +138,9 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
       undefined,
     ),
     [copied, setCopied] = useState<string | null>(null),
+    [removing, setRemoving] = useState<string | null>(null),
     [error, setError] = useState("");
+  const shortcutToRemove = shortcuts.find((s) => s.id === removing);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!copied) return;
@@ -145,14 +148,6 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
     return () => window.clearTimeout(timer);
   }, [copied]);
   async function remove(s: Shortcut) {
-    if (
-      !window.confirm(
-        "Delete “" +
-          s.title +
-          "”? Existing bookmarks will still prefill the title.",
-      )
-    )
-      return;
     try {
       await deleteDoc(doc(db!, "users", user.uid, "shortcuts", s.id));
     } catch (e) {
@@ -215,7 +210,7 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
                 </button>
                 <CaptureTools shortcut={s} />
                 <button aria-label={"Edit " + s.title} onClick={e => { editorTrigger.current = e.currentTarget; setEditing(s); }}><Icon name="edit" /> Edit</button>
-                <button className="danger-quiet" aria-label={"Delete " + s.title} onClick={() => void remove(s)}><Icon name="trash" /> Delete</button>
+                <button className="danger-quiet" aria-label={"Delete " + s.title} onClick={() => setRemoving(s.id)}><Icon name="trash" /> Delete</button>
               </div>
             </article>
           ))}
@@ -226,6 +221,15 @@ function Home({ user, shortcuts }: { user: User; shortcuts: Shortcut[] }) {
         <p className="error" role="alert">
           {error}
         </p>
+      )}
+      {shortcutToRemove && (
+        <ConfirmDialog
+          title="Delete this shortcut?"
+          message={"“" + shortcutToRemove.title + "” will be deleted. Existing bookmarks will still prefill the title."}
+          confirmLabel="Delete shortcut"
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => { setRemoving(null); void remove(shortcutToRemove); }}
+        />
       )}
       {editing !== undefined && (
         <ShortcutForm
@@ -769,6 +773,9 @@ function Log({
 function Preferences({ user, settings }: { user: User; settings: Settings }) {
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false), [deletionError, setDeletionError] = useState("");
+  const [question, setQuestion] = useState<"account" | "calendar" | null>(null);
+  // A question asked about one account must never act on another.
+  useEffect(() => setQuestion(null), [user.uid]);
   const c = useCalendars(),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
@@ -789,7 +796,6 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
     }
   }
   async function removeAccount() {
-    if (!confirm("Permanently delete your Captain’s Log account, preferences and shortcuts? Existing Google Calendar events will remain.")) return;
     setDeleting(true);
     setDeletionError("");
     try {
@@ -803,12 +809,6 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
     }
   }
   async function disconnect() {
-    if (
-      !confirm(
-        "Disconnect Calendar authorization? Your existing events will remain.",
-      )
-    )
-      return;
     try {
       await api("connection", "DELETE");
       c.load();
@@ -893,7 +893,7 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
             Connect Google Calendar
           </button>
         ) : !c.busy && !c.error ? (
-          <button className="secondary wide" onClick={() => void disconnect()}>
+          <button className="secondary wide" onClick={() => setQuestion("calendar")}>
             Disconnect Google Calendar
           </button>
         ) : null}
@@ -911,11 +911,29 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
       <section className="panel danger-zone">
         <h2>Account deletion</h2>
         <p className="muted small">Permanently remove your account, shortcuts, preferences and Calendar authorization. Google Calendar events you already logged stay on your calendar. A recent sign-in is required.</p>
-        <button className="danger-button wide" disabled={deleting} onClick={() => void removeAccount()}>
+        <button className="danger-button wide" disabled={deleting} onClick={() => setQuestion("account")}>
           {deleting ? <><span className="spinner" aria-hidden="true" /> Deleting account…</> : <><Icon name="trash" /> Delete account</>}
         </button>
         {deletionError && <p className="error" role="alert">{deletionError}</p>}
       </section>
+      {question === "calendar" && (
+        <ConfirmDialog
+          title="Disconnect Google Calendar?"
+          message="Captain’s Log will lose its Calendar authorization. Your existing events will remain."
+          confirmLabel="Disconnect"
+          onCancel={() => setQuestion(null)}
+          onConfirm={() => { setQuestion(null); void disconnect(); }}
+        />
+      )}
+      {question === "account" && (
+        <ConfirmDialog
+          title="Permanently delete your account?"
+          message="Your Captain’s Log account, preferences and shortcuts will be deleted. Existing Google Calendar events will remain."
+          confirmLabel="Delete account"
+          onCancel={() => setQuestion(null)}
+          onConfirm={() => { setQuestion(null); void removeAccount(); }}
+        />
+      )}
       <a href="/privacy/" className="quiet">
         Privacy
       </a>

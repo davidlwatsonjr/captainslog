@@ -13,4 +13,5 @@ visual-report/
 visual-base/
 visual-diff/
 visual-fixture/
+capture-fixture/
 /.release-plan.json

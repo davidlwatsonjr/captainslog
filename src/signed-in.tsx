@@ -934,9 +934,6 @@ function Preferences({ user, settings }: { user: User; settings: Settings }) {
           onConfirm={() => { setQuestion(null); void removeAccount(); }}
         />
       )}
-      <a href="/privacy/" className="quiet">
-        Privacy
-      </a>
     </main>
   );
 }

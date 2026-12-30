@@ -52,6 +52,13 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await trigger.click();
   await page.locator('canvas').waitFor();
   assert.ok(await page.getByRole('dialog').evaluate(e => e.scrollWidth <= e.clientWidth));
+  if(process.env.VISUAL_BASELINE !== '1'){
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'code-heading');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none');
+    // The scroll container must leave room for the checkbox edge and its 6px focus ring.
+    assert.ok(await page.getByRole('checkbox').evaluate(e =>
+      e.getBoundingClientRect().left - e.closest('.dialog-content').getBoundingClientRect().left >= 6));
+  }
   await capture('code');
   await audit();
   await button(/Write blank/).click();

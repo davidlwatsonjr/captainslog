@@ -22,6 +22,7 @@ export default function CaptureTools({ shortcut }: { shortcut: Shortcut }) {
 
 function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void }) {
   const modal = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [instant, setInstant] = useState(false);
@@ -38,6 +39,8 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
   useEffect(() => {
     const dialog = modal.current!;
     showBackDialog(dialog);
+    // Start at the title, not the browser default of the close button.
+    heading.current?.focus({ preventScroll: true });
     import("qrcode.react").then(setQr).catch(() => setFailed(true));
     return () => { pending.current?.abort(); dialog.close(); };
   }, []);
@@ -80,7 +83,7 @@ function CodeDialog({ shortcut, close }: { shortcut: Shortcut; close: () => void
   return <dialog ref={modal} className="panel review-dialog code-dialog" aria-labelledby="code-heading" onClose={close} {...backdrop}
     onCancel={event => { if (pending.current) event.preventDefault(); }}>
     <div className="section-heading review-detail-heading">
-      <h2 id="code-heading">QR code &amp; NFC</h2>
+      <h2 id="code-heading" ref={heading} tabIndex={-1}>QR code &amp; NFC</h2>
       <button type="button" className="quiet" aria-label="Close QR and NFC" disabled={writing} onClick={dismiss}><Icon name="close" /></button>
     </div>
     <div className="dialog-content" role="region" aria-label="QR and NFC options" tabIndex={0}>

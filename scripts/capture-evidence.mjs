@@ -179,3 +179,47 @@ await visualAudit(async ({page, origin, capture, width}) => {
   assert.equal(await footerVersion.getAttribute('data-build'), running.build);
   assert.equal((await writes()).length, 2);
 }, {dist:'capture-fixture', serviceWorkers:'allow'});
+
+// Destructive actions: every dismissal is safe, and confirming requests exactly one action.
+if (process.env.VISUAL_BASELINE !== '1') await visualAudit(async ({page, origin, capture}) => {
+  page.on('dialog', () => { throw Error('Native browser dialogs must not be used'); });
+  const removed = () => page.evaluate(() => JSON.parse(sessionStorage.removed || '[]'));
+  const expected = [];
+  for (const [path, trigger, title, confirm, actions] of [
+    ['/', 'Delete Morning walk', 'Delete this shortcut?', 'Delete shortcut', ['shortcut:sample']],
+    ['/settings', 'Disconnect Google Calendar', 'Disconnect Google Calendar?', 'Disconnect', ['connection']],
+    ['/settings', 'Delete account', 'Permanently delete your account?', 'Delete account', ['account', 'sign-out']],
+  ]) {
+    await page.goto(origin + path);
+    const button = page.getByRole('main').getByRole('button', {name: trigger, exact: true});
+    const question = page.getByRole('dialog', {name: title});
+    for (const dismiss of [
+      () => question.getByRole('button', {name: 'Cancel', exact: true}).click(),
+      () => question.getByRole('button', {name: 'Close confirmation'}).click(),
+      () => page.keyboard.press('Escape'),
+      () => page.mouse.click(2, 2),
+      () => page.goBack(),
+    ]) {
+      await button.click();
+      await question.waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Cancel');
+      await dismiss();
+      await question.waitFor({state: 'detached'});
+      assert.equal(page.url(), origin + path);
+      assert.ok(await button.evaluate(e => e === document.activeElement));
+      await page.waitForFunction(() => !history.state?.__dwatsonModalHistory);
+    }
+    assert.deepEqual(await removed(), expected);
+    await button.click();
+    await question.waitFor();
+    await capture('confirm-' + actions[0].replace(':', '-'));
+    const {violations} = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+    assert.deepEqual(violations.map(v => [v.id, v.nodes.map(n => n.target)]), []);
+    await question.getByRole('button', {name: confirm, exact: true}).click();
+    await question.waitFor({state: 'detached'});
+    expected.push(...actions);
+    await page.waitForFunction(n => JSON.parse(sessionStorage.removed || '[]').length >= n, expected.length);
+    assert.deepEqual(await removed(), expected);
+  }
+}, {dist:'capture-fixture'});
+

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ReleaseHistory } from './ReleaseHistory';
+import { Icon } from "./icons";
 import { sameRelease, shortBuild, validRelease, type Release } from "./release-domain";
 
 declare const __APP_RELEASE__: Release;
@@ -60,13 +61,16 @@ export function UpdateNotice() {
   }
 
   if (!latest || dismissed === latest.build) return null;
-  return <aside className="release-notice panel" aria-label="App update">
-    <div role="status"><strong>Update available</strong><span>v{latest.version} · {shortBuild(latest.build)}</span>
-      <p>{error ? "Reconnect to update, then try again." : checkingUpdate ? "Updating…" : "Refresh when you’re ready. Unsaved changes may be lost."}</p></div>
+  return <aside className={"release-notice panel" + (error ? " has-error" : "")} aria-label="App update" aria-busy={checkingUpdate}>
+    <span className="release-notice-icon" aria-hidden="true"><Icon name={error ? "warning" : "download"} width={20} height={20} /></span>
+    <div className="release-notice-copy">
+      <div role="status"><strong>Update available</strong>
+        <p>{error ? "Reconnect to update, then try again." : checkingUpdate ? "Updating…" : "Refresh when you’re ready. Unsaved changes may be lost."}</p></div>
+      <p className="release-notice-version">v{latest.version} · <ReleaseHistory release={latest} pending disabled={checkingUpdate} /></p>
+    </div>
     <div className="release-actions">
-      <ReleaseHistory release={latest} pending disabled={checkingUpdate} />
-      <button type="button" className="primary" disabled={checkingUpdate} onClick={update}>{checkingUpdate ? "Updating…" : "Update now"}</button>
       <button type="button" className="secondary" disabled={checkingUpdate} onClick={() => setDismissed(latest.build)}>Later</button>
+      <button type="button" className="primary" disabled={checkingUpdate} onClick={update}>{checkingUpdate ? "Updating…" : "Update now"}</button>
     </div>
   </aside>;
 }

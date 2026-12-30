@@ -172,6 +172,10 @@ await visualAudit(async ({page, origin, capture, width}) => {
   await notice.getByText('Update available').waitFor();
   assert.equal(await footerVersion.getAttribute('data-build'), running.build);
   assert.equal(await title.inputValue(), 'Article');
+  assert.deepEqual(await notice.getByRole('button').allTextContents(), ["What's New", 'Later', 'Update now']);
+  const later = await notice.getByRole('button', {name:'Later'}).boundingBox();
+  const updateNow = await notice.getByRole('button', {name:'Update now'}).boundingBox();
+  assert.ok(later && updateNow && later.x + later.width <= updateNow.x && Math.abs(later.y - updateNow.y) <= 1, 'primary action sits to the right of Later');
   await capture('update-notice');
   await audit();
   await notice.getByRole('button', {name:'Later'}).click();
@@ -179,7 +183,7 @@ await visualAudit(async ({page, origin, capture, width}) => {
   // A subsequent different build must re-notify even with the same version.
   published = { version: running.version, build:'b'.repeat(40) };
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await notice.getByText('v' + running.version + ' · bbbbbbb').waitFor();
+  await notice.getByText('v' + running.version).waitFor();
   published = running;
   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}), notice.getByRole('button', {name:'Update now'}).click()]);
   await footerVersion.waitFor();

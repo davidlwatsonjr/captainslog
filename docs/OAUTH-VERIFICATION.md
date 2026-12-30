@@ -1,10 +1,17 @@
 # OAuth verification submission
 
-Project: davidlwatsonjr-captainslog (25670161211). Status: submission materials prepared; owner reports successful production authorization following the secret correction. The unlisted three-minute demo exists, but its content could not be independently reviewed because playback stalled. Google Cloud Console unavailable to agent (HTTP 403). Owner submitted the logging-only verification materials; approval remains pending.
+Project: davidlwatsonjr-captainslog (25670161211). Status: **approved by Google on 2026-12-29**. A fresh external grant without the unverified-app warning is still to be confirmed.
 
 ## Current status
 
-The owner confirmed the revised materials were submitted. Google review is in progress. The privacy policy now describes protection of sensitive data explicitly: HTTPS in transit, Firestore encryption at rest, additional account-bound AES-256-GCM token encryption, restricted client access and minimized retention. Verify the updated static policy at the existing public URL after deployment. Follow the active case instructions: resubmit the existing verification request in Cloud Console using the updated policy at the current URL, then reply directly to the verification email confirming the fix. Only update the consent-screen privacy URL if it changes. Keep the existing scopes and case. See [Google’s privacy policy guidance](https://support.google.com/cloud/answer/13806988). The earlier preparation instructions below are retained for reference. Installed navigation, draft-only text/URL sharing and local QR/NFC links use the same existing Calendar features. Confirmed codes can log immediately under the same eligibility rules as bookmarks.
+- 2026-12-28: Google asked for explicit data protection disclosures in the privacy policy. PR #41 added them and the owner replied to the case.
+- 2026-12-29: Google approved the OAuth App Verification request. The notice names one scope, `calendar.events`.
+- 2026-12-29: The owner confirmed in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog) that the app's data access is verified. `calendar.events` is the only sensitive scope. `calendar.calendarlist.readonly` and the identity scopes (`openid`, email, profile) are non-sensitive and need no approval.
+- To confirm: a fresh external account can grant access without the unverified-app warning.
+
+**Keeping the approval valid:** new scopes or any change to the OAuth consent-screen configuration require a new verification request. Keep project owner and editor accounts current so Google's notices are received.
+
+Everything below is the submission record, retained for reference and any future request. Its "pending" and "before submitting" wording is historical.
 
 ## Submission preparation record
 
@@ -57,7 +64,8 @@ Production release check: [successful deployment run 51162588521](https://github
 - [ ] Confirm domain ownership, external audience/publishing status, exact scopes, TTL activation and deletion/revocation behavior.
 - [x] Owner submitted original logging-only justification and demo.
 - [x] Owner reports updated submission and replacement demo.
-- [ ] Monitor active review and respond to follow-ups, record approval and validate fresh external grant before public launch.
+- [x] Google approved the request on 2026-12-29.
+- [ ] Validate a fresh external grant before public launch.
 
 Use [Verification Center](https://console.cloud.google.com/auth/verification?project=davidlwatsonjr-captainslog) to submit scope explanations and demo after verifying the live behavior and branding. Respond to Google follow-ups. Official: [sensitive scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification), [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [user data policy](https://developers.google.com/terms/api-services-user-data-policy).
 

@@ -332,12 +332,20 @@ body:has(.review-dialog[open]) { overflow: hidden; }
 }
 
 .release-version { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.release-notice { position: fixed; z-index: 40; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px; display: grid; gap: 10px; box-shadow: 0 8px 32px #0003; }
-.release-notice strong, .release-notice span { display: block; }
-.release-notice span, .release-notice p { font-size: .85rem; color: var(--muted); }
-.release-notice p { margin: 4px 0 0; }
-.release-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.release-actions button { flex: 1; min-height: 44px; }
+/* Portfolio update notice layout in this app's own dialog colors. */
+.release-notice{position:fixed;z-index:40;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:min(22.5rem,calc(100vw - 24px));max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));overflow:auto;box-sizing:border-box;margin:0;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--muted);box-shadow:0 18px 50px #0004;text-align:start;font-size:.875rem;line-height:1.4}
+.release-notice-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text)}
+.release-notice.has-error .release-notice-icon{background:var(--danger-soft);color:var(--danger)}
+.release-notice strong{display:block;font-size:1rem;color:var(--text)}
+.release-notice p{margin:2px 0 0;font-size:inherit;color:inherit}
+.release-notice .release-notice-version{font-size:.8125rem;font-variant-numeric:tabular-nums}
+.release-notice .release-history-link{min-height:44px;margin:-10px 0;padding:0 4px;color:var(--accent-text);font-weight:700;white-space:nowrap}
+.release-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.release-actions button{min-height:44px;min-width:88px;white-space:nowrap}
+.release-notice button:disabled{opacity:.6;cursor:wait}
+@media(max-width:480px){.release-notice{left:max(12px,env(safe-area-inset-left));width:auto}}
+@media(prefers-reduced-motion:no-preference){.release-notice{animation:release-notice-in .25s ease-out}}
+@keyframes release-notice-in{from{opacity:0;transform:translateY(12px)}}
 
 /* Portfolio app footer: product identity and legal link, then the author signature. */
 .portfolio-footer {

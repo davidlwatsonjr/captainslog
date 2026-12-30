@@ -3,7 +3,7 @@
 ## P0 — Google verification (approved 2026-12-29)
 - [x] Owner reports the prior checklist and replacement submission complete. Google confirmed receipt. See ROADMAP.md for status.
 - [x] Google approved the OAuth verification request on 2026-12-29, after the privacy-policy follow-up.
-- [ ] Verify a fresh external grant without the unverified-app warning. Keep the existing Calendar scopes and read-only Review.
+- [x] Owner confirmed on 2026-12-30 that the unverified-app warning is gone. Keep the existing Calendar scopes and read-only Review.
 - [x] Owner confirmed in Data Access that the app's data access is verified: `calendar.events` approved; `calendar.calendarlist.readonly` is non-sensitive and needs no approval.
 - [ ] Recheck the new capture paths below on a physical device. Use the following reusable checklist for release validation.
 

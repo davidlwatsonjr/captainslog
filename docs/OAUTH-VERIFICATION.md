@@ -1,13 +1,13 @@
 # OAuth verification submission
 
-Project: davidlwatsonjr-captainslog (25670161211). Status: **approved by Google on 2026-12-29**. A fresh external grant without the unverified-app warning is still to be confirmed.
+Project: davidlwatsonjr-captainslog (25670161211). Status: **approved by Google on 2026-12-29**. The owner confirmed on 2026-12-30 that the unverified-app warning is gone.
 
 ## Current status
 
 - 2026-12-28: Google asked for explicit data protection disclosures in the privacy policy. PR #41 added them and the owner replied to the case.
 - 2026-12-29: Google approved the OAuth App Verification request. The notice names one scope, `calendar.events`.
 - 2026-12-29: The owner confirmed in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog) that the app's data access is verified. `calendar.events` is the only sensitive scope. `calendar.calendarlist.readonly` and the identity scopes (`openid`, email, profile) are non-sensitive and need no approval.
-- To confirm: a fresh external account can grant access without the unverified-app warning.
+- 2026-12-30: The owner confirmed that the unverified-app warning is gone.
 
 **Keeping the approval valid:** new scopes or any change to the OAuth consent-screen configuration require a new verification request. Keep project owner and editor accounts current so Google's notices are received.
 
@@ -65,7 +65,7 @@ Production release check: [successful deployment run 51162588521](https://github
 - [x] Owner submitted original logging-only justification and demo.
 - [x] Owner reports updated submission and replacement demo.
 - [x] Google approved the request on 2026-12-29.
-- [ ] Validate a fresh external grant before public launch.
+- [x] Validate a fresh external grant: owner confirmed the unverified-app warning is gone (2026-12-30).
 
 Use [Verification Center](https://console.cloud.google.com/auth/verification?project=davidlwatsonjr-captainslog) to submit scope explanations and demo after verifying the live behavior and branding. Respond to Google follow-ups. Official: [sensitive scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification), [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [user data policy](https://developers.google.com/terms/api-services-user-data-policy).
 

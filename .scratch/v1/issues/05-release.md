@@ -7,6 +7,6 @@
 **Status:** blocked
 
 - [x] External OAuth verification and privacy policy approved (Google, 2026-12-29)
-- [ ] Fresh external grant completes without the unverified-app warning
+- [x] Fresh external grant completes without the unverified-app warning (owner confirmed, 2026-12-30)
 - [ ] Deployment/rollback and production smoke tests complete
 - [ ] Portfolio card links verified live app

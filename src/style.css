@@ -316,6 +316,7 @@ body:has(.review-dialog[open]) { overflow: hidden; }
 .receipt-details time { font-variant-numeric: tabular-nums; }
 .code-dialog { max-width: 400px; }
 .code-dialog .section-heading { margin: 0 0 6px; }
+.code-dialog h2[tabindex="-1"]:focus { outline: none; }
 .code-title { font-size: 17px; font-weight: 650; text-align: center; text-wrap: balance; }
 .code-dialog canvas { display: block; max-width: 216px; margin: 0 auto 14px; border-radius: 12px; border: 1px solid var(--border); }
 .code-dialog .toggle { margin: 0; }
@@ -367,7 +368,8 @@ body:has(.review-dialog[open]) { overflow: hidden; }
 
 .review-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
 .review-dialog .review-detail-heading,.review-dialog .dialog-actions { flex:none; }
-.review-dialog .dialog-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
+/* Inset the scroll clip so control edges and focus rings stay visible. */
+.review-dialog .dialog-content { min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 6px 6px; margin:0 -6px -6px; }
 .review-dialog .dialog-content:focus-visible { outline-offset:-3px; }
 
 .confirm-dialog { max-width: 420px; }

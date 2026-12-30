@@ -191,6 +191,8 @@ if (process.env.VISUAL_BASELINE !== '1') await visualAudit(async ({page, origin,
     ['/settings', 'Delete account', 'Permanently delete your account?', 'Delete account', ['account', 'sign-out']],
   ]) {
     await page.goto(origin + path);
+    await page.getByRole('main').getByRole('button', {name: trigger, exact: true}).waitFor();
+    assert.equal(await page.locator('a[href="/privacy/"]').count(), 1);
     const button = page.getByRole('main').getByRole('button', {name: trigger, exact: true});
     const question = page.getByRole('dialog', {name: title});
     for (const dismiss of [

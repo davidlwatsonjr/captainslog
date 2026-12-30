@@ -194,9 +194,6 @@ function Landing({ completing = false }: { completing?: boolean }) {
         Your event details go to your selected Google Calendar. Your preferences
         and shortcuts are saved to your account.
       </p>
-      <a href="/privacy/" className="quiet">
-        Privacy policy
-      </a>
       </section>
     </main>
   );

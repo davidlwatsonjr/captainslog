@@ -165,6 +165,7 @@ if (process.env.VISUAL_BASELINE !== '1') {
     assert.equal(await identity.locator('[data-build]').count(), 1);
     assert.deepEqual(await footer.getByRole('link').allTextContents(), ['Privacy Policy','David Watson']);
     assert.equal(await policy.getAttribute('href'), '/privacy/');
+    assert.equal(await page.locator('a[href="/privacy/"]').count(), 1);
     assert.equal(await signature.getAttribute('href'), 'https://davidlwatsonjr.com/');
     const [box,p,s] = await Promise.all([identity.boundingBox(),policy.boundingBox(),signature.boundingBox()]);
     assert.ok(box && p && s && p.height >= 44 && s.height >= 44);

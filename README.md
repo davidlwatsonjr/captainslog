@@ -33,7 +33,7 @@ Project `davidlwatsonjr-captainslog`; source `davidlwatsonjr/captainslog` (publi
    - `GCP_RUNTIME_SERVICE_ACCOUNT`: `captainslog-database-user@davidlwatsonjr-captainslog.iam.gserviceaccount.com`.
    The workflow rejects identities from any other project. Other non-sensitive config lives in repo; service secrets stay in Secret Manager.
 6. GitHub Pages source: GitHub Actions; custom domain captainslog.davidlwatsonjr.com (Squarespace CNAME pointing at davidlwatsonjr.github.io), enforce HTTPS. In Firebase Auth add this domain to Authorized domains; keep default Firebase auth handler and verify email-template domain if configured. No Firebase Hosting deployment.
-7. Push/merge main or run Deploy manually. CI checks TypeScript, unit tests and Firestore rules before deploying. Source deploy uses Cloud Build; Firebase CLI publishes only Firestore rules. After first Cloud Run deploy, enable public invocation once in console; Firebase app tokens still protect all nonpublic-data API endpoints. Rerun deployment and verify HTTP 200 health, 401 anonymous calendars, CORS, then Pages. Build publishes /version.json, /404.html (SPA deep links) and CNAME.
+7. Push/merge main or run Deploy manually. Pushes that change only docs, tests or non-deploy workflows do not deploy. CI checks TypeScript, unit tests and Firestore rules before deploying. Source deploy uses Cloud Build; Firebase CLI publishes only Firestore rules. After first Cloud Run deploy, enable public invocation once in console; Firebase app tokens still protect all nonpublic-data API endpoints. Rerun deployment and verify HTTP 200 health, 401 anonymous calendars, CORS, then Pages. Build publishes /version.json, /404.html (SPA deep links) and CNAME.
 
 ## Design
 

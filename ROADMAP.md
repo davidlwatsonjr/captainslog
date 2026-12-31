@@ -1,6 +1,6 @@
 # Captain's Log roadmap and handoff
 
-Updated 2026-12-29 · target: public v1 · Captain’s Log confirmed.
+Updated 2026-12-30 · target: public v1 · Captain’s Log confirmed.
 
 ## Current baseline
 - Implemented, locally verified: React/TypeScript/Tailwind build; instant/timed event serialization, shortcut link resolution and UID-bound encryption tests; separate client/server lockfiles; CI workflow.
@@ -8,11 +8,11 @@ Updated 2026-12-29 · target: public v1 · Captain’s Log confirmed.
 - Deployed and smoke-tested: production v0.1.0 (0aaadfbd8d95787f7ee4bcfcd602037f886860e5), GitHub Pages custom domain, Firebase rules and Cloud Run revision captainslog-api-00002-2sb. GitHub Actions run 51142281303 attempt 3 succeeded; API health 200, unauthenticated calendars 401, exact frontend CORS, homepage, unauthenticated shortcut deep link and version.json verified. Latest corrected-secret release: commit `5f300241a93d785429df1ee47580aa3a6ecdda09`, [successful workflow 51162588521](https://github.com/davidlwatsonjr/captainslog/actions/runs/51162588521); live `/version.json` matches. Owner confirmed successful Calendar authorization and exercised the app. Detailed authenticated regression tests and Android tests remain pending.
 - No Calendar events were written during development.
 
-## P0 — Confirm a fresh external grant (Google verification approved)
+## P0 — Release security and privacy acceptance (Google verification complete)
 
 Google approved the OAuth verification request on 2026-12-29, after the 2026-12-28 privacy-policy data protection follow-up (PR #41). External approval no longer blocks public v1. The owner confirmed in [Data Access](https://console.cloud.google.com/auth/scopes?project=davidlwatsonjr-captainslog) that the app's data access is verified: `calendar.events` is the only sensitive scope and is approved; `calendar.calendarlist.readonly` is non-sensitive and needs no approval.
 
-Remaining before public launch: verify a fresh external grant without the unverified-app warning (CL-001, #18) and complete the release security and privacy acceptance (CL-002, #19). New scopes or OAuth consent-screen configuration changes require a new verification request. Pending-review notes in the phase history below are historical.
+The owner confirmed on 2026-12-30 that the unverified-app warning is gone (CL-001, #18). Remaining before public launch: complete the release security and privacy acceptance (CL-002, #19). New scopes or OAuth consent-screen configuration changes require a new verification request. Pending-review notes in the phase history below are historical.
 
 ### P1 — Capture and visual changes made during review
 - Owner authorized capture polish, generic installed shortcuts, draft-only sharing and local QR/NFC tools. No change to Google scope usage or event write semantics. See README for usage and the private Drive handoff for deployment evidence.
@@ -41,7 +41,7 @@ Verify account isolation; preferences, overrides, copying/bookmarking links, dee
 
 - Visual polish: responsive landing/authentication, consistent navigation and controls, shortcut cards/editor, compact date/duration layout, receipt, settings and privacy styling; light/dark palette, contrast checks, keyboard focus, reduced motion, safe-area spacing and accessible states. No changes to OAuth scopes, API, event submission, storage or privacy policy text. Authenticated visual and physical-device checks remain.
 
-## Phase 3 — Public launch (Google verification approved; fresh external grant pending)
+## Phase 3 — Public launch (Google verification complete; release acceptance pending)
 Google approved verification on 2026-12-29; see P0 above for the remaining gates. The rest of this section records the preparation history.
 
 Privacy draft statement removed and prior policy deployment verified. Verification preparation: narrow Calendar list scope, self-service account deletion with recent sign-in, server-only deletion marker and TTL, static crawlable privacy page, scope justifications and submission checklist. Owner confirmed Firebase Authentication Admin; TTL enablement commands executed by owner (activation pending confirmation); recent mail to support mailbox found; owner completed Branding/logo and declared scopes. Owner supplied the unlisted demonstration; existence and duration verified, content review pending because playback stalled. Scope justifications and submission checklist are ready. Owner confirmed branding and self-service account deletion, saved Data Access scopes and submitted the sensitive-scope verification with justifications and demonstration link. Proactively supplement the active Google review for deployed Daily Review (see NEXT); confirm TTL activation, fresh authorization without warning and remaining Android/authenticated regression checks. See docs/OAUTH-VERIFICATION.md. Publish only after release checklist. Portfolio integration implemented and verified at owner request while Google review remains pending. The David Watson footer links to the personal site without a referrer; local build and 41 tests passed, [release workflow 51191203519](https://github.com/davidlwatsonjr/captainslog/actions/runs/51191203519) succeeded and the live footer and build identity match commit `701cb9eb17c64438a2d45121ae49221a127997a7`. [Portfolio card](https://davidlwatsonjr.com/#apps) uses matching 3D WebP artwork; [Pages workflow](https://github.com/davidlwatsonjr/davidlwatsonjr.com/actions/runs/51191703318) passed and the artwork was verified live. [GitHub profile](https://github.com/davidlwatsonjr#selected-projects) lists the app and source. The legacy app directory source was updated and its existing redirect preserved. [Résumé publishing](https://github.com/davidlwatsonjr/resume/actions/runs/51191310889) regenerated the nine role drafts and approved production HTML/PDF/DOCX, preserving earlier snapshots and archiving the outgoing résumé. Continue to track OAuth verification independently.

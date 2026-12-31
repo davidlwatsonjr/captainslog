@@ -4,7 +4,7 @@ Fast, mobile-first timestamped event logging and daily review in Google Calendar
 
 ## Status
 
-See [roadmap](ROADMAP.md), [spec](docs/SPEC.md), [glossary](GLOSSARY.md), [ADRs](docs/adr/) and [release checklist](docs/RELEASE.md). The production deployment is operational. Google approved the OAuth verification request on 2026-12-29. A fresh external grant without the unverified-app warning still needs to be confirmed before public launch.
+See [roadmap](ROADMAP.md), [spec](docs/SPEC.md), [glossary](GLOSSARY.md), [ADRs](docs/adr/) and [release checklist](docs/RELEASE.md). The production deployment is operational. Google approved the OAuth verification request on 2026-12-29. On 2026-12-30 the owner confirmed that the unverified-app warning is gone. Release security and privacy acceptance remains before public launch.
 
 ## Local development
 
